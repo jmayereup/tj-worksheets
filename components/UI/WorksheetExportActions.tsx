@@ -55,42 +55,55 @@ export const WorksheetExportActions: React.FC<WorksheetExportActionsProps> = ({
 
     const html = `
 <!DOCTYPE html><html><body style="font-family:Arial,sans-serif;max-width:750px;margin:0 auto;padding:16px;font-size:13px">
-<div style="text-align:right;font-size:13px;margin-bottom:16px;color:#333;">
+<div style="text-align:right;font-size:13px;margin:0 0 4px 0;line-height:1;color:#333;">
 Name <u>&nbsp;&nbsp;&nbsp;&nbsp;${studentName || '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}&nbsp;&nbsp;&nbsp;&nbsp;</u>
 &nbsp;&nbsp;&nbsp;&nbsp;ID: <u>&nbsp;&nbsp;&nbsp;&nbsp;${studentId || '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}&nbsp;&nbsp;&nbsp;&nbsp;</u>
 &nbsp;&nbsp;&nbsp;&nbsp;Homeroom: <u>&nbsp;&nbsp;&nbsp;&nbsp;${homeroom || '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}&nbsp;&nbsp;&nbsp;&nbsp;_</u>
 </div>
-<h1 style="font-size:18px;font-weight:bold;margin:0 0 4px 0">${displayTitle}</h1>
-<p style="color:#666;margin:0 0 16px 0;font-size:11px">Language: ${lesson.language} | Level: ${lesson.level}</p>
+<h1 style="font-size:18px;font-weight:bold;margin:0 0 2px 0;line-height:1">${displayTitle}</h1>
+<p style="color:#666;margin:0 0 12px 0;font-size:11px;line-height:1">Language: ${lesson.language} | Level: ${lesson.level}</p>
 
-${originalImageUrl ? `<div style="text-align:center;margin:16px 0"><img src="${originalImageUrl}" alt="Lesson image" style="max-width:100%;height:auto;border-radius:6px" /></div>` : ''}
+${originalImageUrl ? `<div style="text-align:center;margin:16px 0"><img src="${originalImageUrl}" alt="Lesson image" style="height:2.5in;width:auto;max-width:100%;border-radius:6px" /></div>` : ''}
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:8px 0 4px">Reading Passage</h2>
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:8px 0 4px;line-height:1">Reading Passage</h2>
 <p style="font-size:12px;line-height:1.6;margin:0">${standardContent.readingText.replace(/\n/g, '<br>')}</p>
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px">1. Vocabulary Matching</h2>
-<table style="width:100%;border-collapse:collapse">
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px;line-height:1">1. Vocabulary Matching</h2>
+<table style="width:7.2in;border-collapse:collapse;table-layout:fixed">
+<colgroup><col style="width:1.6in" /><col style="width:5.6in" /></colgroup>
 <tr>
-<td style="width:50%;vertical-align:top;padding-right:12px">
+<td style="width:1.6in;vertical-align:top;padding-right:12px">
 ${vocabItems.map((item) => `<p style="margin:3px 0;font-size:12px">____ &nbsp; ${item.label}</p>`).join('')}
 </td>
-<td style="width:50%;vertical-align:top">
+<td style="width:5.6in;vertical-align:top">
 ${standardContent.activities.vocabulary.definitions.map((def, i) => `<p style="margin:3px 0;font-size:12px"><strong>${String.fromCharCode(97 + i)}.</strong> ${def.text}</p>`).join('')}
 </td>
 </tr>
 </table>
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px">2. Fill in the Blanks</h2>
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px;line-height:1">2. Fill in the Blanks</h2>
 ${standardContent.activities.fillInTheBlanks.map((item, i) => `<p style="margin:4px 0;font-size:12px">${i + 1}. ${item.before} _________________ ${item.after}</p>`).join('')}
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px">3. Reading Comprehension</h2>
-${standardContent.activities.comprehension.questions.map((q, i) => `<p style="margin:4px 0;font-size:12px">${i + 1}. ${q.text} &nbsp;&nbsp; <strong>True</strong> &nbsp; <strong>False</strong></p>`).join('')}
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px;line-height:1">3. Reading Comprehension</h2>
+<table style="width:7.2in;border-collapse:collapse;table-layout:fixed">
+<colgroup><col style="width:6.3in" /><col style="width:0.9in" /></colgroup>
+${standardContent.activities.comprehension.questions.map((q, i) => `<tr>
+<td style="width:6.3in;vertical-align:top;padding:3px 12px 3px 0"><p style="margin:0;font-size:12px">${i + 1}. ${q.text}</p></td>
+<td style="width:0.9in;vertical-align:top;text-align:right;white-space:nowrap;padding:3px 0"><p style="margin:0;font-size:12px"><strong>True</strong> &nbsp;&nbsp; <strong>False</strong></p></td>
+</tr>`).join('')}
+</table>
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px">4. Scrambled Sentences</h2>
-${scrambledItems.map((item) => `<p style="color:#555;font-style:italic;margin:2px 0;font-size:12px">(${item.scrambledText})</p><p style="border-bottom:1px solid #ddd;margin:0 0 8px 0">&nbsp;</p>`).join('')}
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px;line-height:1">4. Scrambled Sentences</h2>
+<table style="width:7.2in;border-collapse:collapse;table-layout:fixed">
+<colgroup><col style="width:3.6in" /><col style="width:3.6in" /></colgroup>
+${scrambledItems.map((item, i) => `<tr style="height:0.4in">
+<td style="width:3.6in;vertical-align:top;padding:4px 12px 4px 0;line-height:1"><p style="color:#555;font-style:italic;margin:0;font-size:12px;line-height:1">${i + 1}. (${item.scrambledText})</p></td>
+<td style="width:3.6in;vertical-align:bottom;padding:4px 0;line-height:1"><p style="margin:0;font-size:12px;line-height:1">__________________________________________</p></td>
+</tr>`).join('')}
+</table>
 
-<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px">5. Written Expression</h2>
-${standardContent.activities.writtenExpression.questions.map((q, i) => `<p style="font-size:12px;font-weight:medium;margin:4px 0 2px">${i + 1}. ${q.text}</p><p style="border-bottom:1px solid #ccc;margin:3px 0 10px">&nbsp;</p>`).join('')}
+<h2 style="font-size:13px;font-weight:bold;background:#f3f4f6;padding:4px 6px;margin:10px 0 4px;line-height:1">5. Written Expression</h2>
+${standardContent.activities.writtenExpression.questions.map((q, i) => `<p style="font-size:12px;font-weight:medium;margin:4px 0 2px">${i + 1}. ${q.text}</p><p style="margin:3px 0 10px;font-size:12px">_____________________________________________________________________________________</p>`).join('')}
 
 </body></html>`;
 
