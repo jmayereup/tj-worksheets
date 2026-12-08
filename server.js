@@ -152,6 +152,7 @@ router.get('/{*path}', async (req, res) => {
   }
 
   res.setHeader('Content-Type', 'text/html');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.send(html);
 });
 

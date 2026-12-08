@@ -495,7 +495,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
         <a 
           href={editUrl}
           target={isWebComponent ? "_blank" : "_self"}
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
           className="inline-flex items-center justify-center text-xs font-medium text-gray-200 hover:text-gray-400 transition-colors"
           title="Edit this lesson"
         >

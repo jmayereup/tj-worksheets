@@ -1,0 +1,4 @@
+# Allow crawling so search engines can read the X-Robots-Tag and meta noindex
+# directives and remove any previously discovered URLs from their index.
+User-agent: *
+Allow: /
