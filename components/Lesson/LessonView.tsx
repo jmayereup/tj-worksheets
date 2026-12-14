@@ -11,7 +11,7 @@ import { ReportCard } from '../UI/ReportCard';
 import { LessonMedia } from '../UI/LessonMedia';
 
 
-import { fetchTeacherSubmissionUrl } from '../../services/pocketbase';
+import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl } from '../../services/pocketbase';
 import { TextSizeProvider, useTextSize } from '../../context/TextSizeContext';
 
 const InformationGapView = React.lazy(() => import('./InformationGapView').then(m => ({ default: m.InformationGapView })));
@@ -104,6 +104,10 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
   const passageRef = React.useRef<HTMLDivElement>(null);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [resetKey, setResetKey] = useState(0);
+  const initialCachedSubmissionUrl = React.useMemo(
+    () => getCachedSubmissionUrl() || undefined,
+    [lesson.id, resetKey]
+  );
 
   // Dynamically load the CDN script on mount for external web components
   useEffect(() => {
@@ -126,7 +130,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
     if (!containerRef.current) return;
     const effectiveCode = (teacherCode || lesson.teacherCode || '6767').trim();
 
-    const applyAttrs = (subUrl: string) => {
+    const applyBaseAttrs = () => {
       if (!containerRef.current) return;
       const elements = containerRef.current.querySelectorAll('*');
       elements.forEach(el => {
@@ -140,53 +144,131 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
             const passThresh = (lesson.passThreshold || lesson.customConfig?.passThreshold || (isTest ? '75%' : '')).trim();
             const testMode = Boolean(lesson.customConfig?.testMode ?? lesson.testMode);
 
-            if (startCode) {
+            if (startCode && el.getAttribute('start-code') !== startCode) {
               el.setAttribute('start-code', startCode);
-              (el as any).startCode = startCode;
             }
-            if (teachCode) {
+            if (teachCode && el.getAttribute('teacher-code') !== teachCode) {
               el.setAttribute('teacher-code', teachCode);
-              (el as any).teacherCode = teachCode;
             }
-            if (passThresh) {
+            if (passThresh && el.getAttribute('pass-threshold') !== passThresh) {
               el.setAttribute('pass-threshold', passThresh);
-              (el as any).passThreshold = passThresh;
             }
             if (testMode) {
-              el.setAttribute('test-mode', '');
-              (el as any).testMode = true;
-            } else {
+              if (!el.hasAttribute('test-mode')) {
+                el.setAttribute('test-mode', '');
+              }
+            } else if (el.hasAttribute('test-mode')) {
               el.removeAttribute('test-mode');
-              (el as any).testMode = false;
+            }
+
+            if (tag === 'tj-test') {
+              if (!el.hasAttribute('require-submission-url')) {
+                el.setAttribute('require-submission-url', '');
+              }
+              (el as any).resolveSubmissionUrl = () => fetchTeacherSubmissionUrl();
             }
           } else {
-            el.setAttribute('code', effectiveCode);
+            if (el.getAttribute('code') !== effectiveCode) {
+              el.setAttribute('code', effectiveCode);
+            }
             (el as any).code = effectiveCode;
-          }
-
-          const effectiveUrl = (submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl || subUrl || '').trim();
-          if (effectiveUrl) {
-            el.setAttribute('submission-url', effectiveUrl);
-            (el as any).submissionUrl = effectiveUrl;
           }
         }
       });
     };
 
+    const applySubmissionUrl = (subUrl: string) => {
+      if (!containerRef.current) return;
+      const effectiveUrl = (submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl || subUrl || '').trim();
+      if (!effectiveUrl) return;
+
+      const elements = containerRef.current.querySelectorAll('*');
+      elements.forEach(el => {
+        const tag = el.tagName.toLowerCase();
+        if (el.tagName.includes('-') && tag !== 'tj-pocketbase-worksheet') {
+          if (el.getAttribute('submission-url') !== effectiveUrl) {
+            el.setAttribute('submission-url', effectiveUrl);
+          }
+          (el as any).submissionUrl = effectiveUrl;
+        }
+      });
+    };
+
+    applyBaseAttrs();
+
     let isCancelled = false;
     const directUrl = submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl;
     if (directUrl) {
-      applyAttrs(directUrl);
-    } else {
-      fetchTeacherSubmissionUrl().then(url => {
-        if (!isCancelled) {
-          applyAttrs(url || '');
-        }
-      });
+      applySubmissionUrl(directUrl);
+      return;
     }
 
-    return () => { isCancelled = true; };
-  }, [htmlContent, teacherCode, lesson.teacherCode, lesson.submissionUrl, lesson.customConfig?.submissionUrl, submissionUrl, resetKey]);
+    const cached = getCachedSubmissionUrl();
+    if (cached) {
+      applySubmissionUrl(cached);
+    }
+
+    const resolveAndApply = async (): Promise<boolean> => {
+      const url = await fetchTeacherSubmissionUrl();
+      if (isCancelled) return false;
+      if (url) {
+        applySubmissionUrl(url);
+        return true;
+      }
+      return false;
+    };
+
+    let listenersAttached = false;
+    const removeRetryListeners = () => {
+      if (!listenersAttached) return;
+      listenersAttached = false;
+      window.removeEventListener('online', handleRetry);
+      document.removeEventListener('visibilitychange', handleVisibilityRetry);
+    };
+
+    const handleRetry = () => {
+      void resolveAndApply().then(success => {
+        if (success) {
+          removeRetryListeners();
+        }
+      });
+    };
+
+    const handleVisibilityRetry = () => {
+      if (document.visibilityState === 'visible') {
+        handleRetry();
+      }
+    };
+
+    void resolveAndApply().then(success => {
+      if (!success && !isCancelled) {
+        listenersAttached = true;
+        window.addEventListener('online', handleRetry);
+        document.addEventListener('visibilitychange', handleVisibilityRetry);
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+      removeRetryListeners();
+    };
+  }, [
+    lesson.id,
+    effectiveLessonType,
+    htmlContent,
+    teacherCode,
+    lesson.teacherCode,
+    lesson.startCode,
+    lesson.passThreshold,
+    lesson.testMode,
+    lesson.submissionUrl,
+    lesson.customConfig?.submissionUrl,
+    lesson.customConfig?.startCode,
+    lesson.customConfig?.passThreshold,
+    lesson.customConfig?.testMode,
+    submissionUrl,
+    resetKey,
+  ]);
 
   // Determine Translation Language
   const getTranslationLanguage = () => {
@@ -299,7 +381,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
           {(() => {
             const config = getComponentConfig(effectiveLessonType);
             if (!config) return null;
-            const effectiveSubUrl = submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl;
+            const effectiveSubUrl = submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl || initialCachedSubmissionUrl;
             const { elementHtml } = buildPreviewElementHtml(lesson, effectiveSubUrl);
             return <div dangerouslySetInnerHTML={{ __html: elementHtml }} />;
           })()}

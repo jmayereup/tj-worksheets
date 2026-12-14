@@ -467,37 +467,95 @@ export const deleteLesson = async (id: string) => {
   return await pb.collection('worksheets').delete(id);
 };
 
-let submissionUrlPromise: Promise<string | null> | null = null;
-let cachedSubmissionUrl: string | null = null;
+const DEFAULT_TEACHER_INFO_RECORD_ID = config.teacherInfoRecordId || 'sztxr8rn7a7uyun';
+const SUBMISSION_URL_STORAGE_PREFIX = 'tj_teacher_submission_url_';
+const SUBMISSION_URL_RETRY_DELAYS_MS = [0, 500, 1500, 3000];
 
-export const getCachedSubmissionUrl = (): string | null => cachedSubmissionUrl;
+const cachedSubmissionUrls = new Map<string, string>();
+const submissionUrlPromises = new Map<string, Promise<string | null>>();
 
-export const fetchTeacherSubmissionUrl = async (recordId: string = 'sztxr8rn7a7uyun'): Promise<string | null> => {
-  if (cachedSubmissionUrl) {
-    return cachedSubmissionUrl;
+const isValidSubmissionUrl = (url: unknown): url is string => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  return !trimmed.includes('YOUR_GAS_URL') && !trimmed.includes('YOUR_SCRIPT_ID');
+};
+
+const readStoredSubmissionUrl = (recordId: string): string | null => {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(`${SUBMISSION_URL_STORAGE_PREFIX}${recordId}`);
+    return isValidSubmissionUrl(stored) ? stored.trim() : null;
+  } catch {
+    return null;
   }
-  if (submissionUrlPromise) {
-    return submissionUrlPromise;
+};
+
+const writeStoredSubmissionUrl = (recordId: string, url: string): void => {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(`${SUBMISSION_URL_STORAGE_PREFIX}${recordId}`, url);
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+};
+
+export const getCachedSubmissionUrl = (recordId: string = DEFAULT_TEACHER_INFO_RECORD_ID): string | null => {
+  return (
+    cachedSubmissionUrls.get(recordId) ||
+    readStoredSubmissionUrl(recordId) ||
+    (isValidSubmissionUrl(config.gasSubmissionUrl) ? config.gasSubmissionUrl.trim() : null)
+  );
+};
+
+export const fetchTeacherSubmissionUrl = async (recordId: string = DEFAULT_TEACHER_INFO_RECORD_ID): Promise<string | null> => {
+  if (cachedSubmissionUrls.has(recordId)) {
+    return cachedSubmissionUrls.get(recordId)!;
+  }
+  if (submissionUrlPromises.has(recordId)) {
+    return submissionUrlPromises.get(recordId)!;
   }
 
-  submissionUrlPromise = (async () => {
-    try {
-      const record: any = await pb.collection('tj_components_teacher_info').getOne(recordId);
-      if (record?.url && typeof record.url === 'string' && record.url.trim() !== '') {
-        cachedSubmissionUrl = record.url.trim();
-        return cachedSubmissionUrl;
+  const fetchPromise = (async (): Promise<string | null> => {
+    for (let attempt = 0; attempt < SUBMISSION_URL_RETRY_DELAYS_MS.length; attempt++) {
+      const delay = SUBMISSION_URL_RETRY_DELAYS_MS[attempt];
+      if (delay > 0) {
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
-      console.warn(`Record ${recordId} in tj_components_teacher_info had no valid submission URL.`);
-      return null;
-    } catch (err) {
-      console.error(`Failed to fetch teacher submission URL from PocketBase (record ${recordId}):`, err);
-      return null;
+
+      try {
+        const record: any = await pb.collection('tj_components_teacher_info').getOne(recordId);
+        if (isValidSubmissionUrl(record?.url)) {
+          const trimmed = record.url.trim();
+          cachedSubmissionUrls.set(recordId, trimmed);
+          writeStoredSubmissionUrl(recordId, trimmed);
+          return trimmed;
+        }
+        console.warn(`Record ${recordId} in tj_components_teacher_info had no valid submission URL.`);
+        break;
+      } catch (err) {
+        const isLastAttempt = attempt === SUBMISSION_URL_RETRY_DELAYS_MS.length - 1;
+        if (isLastAttempt) {
+          console.error(`Failed to fetch teacher submission URL from PocketBase (record ${recordId}):`, err);
+        } else {
+          console.warn(`Retrying teacher submission URL fetch for record ${recordId} (attempt ${attempt + 1}):`, err);
+        }
+      }
     }
+
+    const fallback =
+      readStoredSubmissionUrl(recordId) ||
+      (isValidSubmissionUrl(config.gasSubmissionUrl) ? config.gasSubmissionUrl.trim() : null);
+
+    return fallback;
   })();
 
-  const result = await submissionUrlPromise;
-  if (!result) {
-    submissionUrlPromise = null;
+  submissionUrlPromises.set(recordId, fetchPromise);
+
+  try {
+    return await fetchPromise;
+  } finally {
+    submissionUrlPromises.delete(recordId);
   }
-  return result;
 };

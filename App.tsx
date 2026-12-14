@@ -11,7 +11,7 @@ import { WebComponentPreview } from './components/Lesson/WebComponentPreview';
 import { clearPreviewStorage } from './utils/lessonEditorHelpers';
 import { SearchableSelect } from './components/UI/SearchableSelect';
 import { LoginForm } from './components/Admin/LoginForm';
-import { isAuthenticated, isAdmin, requireAdmin, logout, getCurrentUser } from './services/pocketbase';
+import { isAuthenticated, isAdmin, requireAdmin, logout, getCurrentUser, fetchTeacherSubmissionUrl } from './services/pocketbase';
 import logo from './assets/tj-logo.svg';
 
 const App: React.FC = () => {
@@ -45,6 +45,10 @@ const App: React.FC = () => {
             if (!cancelled) setIsLoggedIn(ok);
         })();
         return () => { cancelled = true; };
+    }, []);
+
+    useEffect(() => {
+        void fetchTeacherSubmissionUrl();
     }, []);
 
     const handleLogout = () => {
