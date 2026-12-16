@@ -304,7 +304,7 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
         </>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 ${!isPublicCreator ? 'sm:grid-cols-2' : ''} gap-4`}>
         <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
           <div className="flex items-center h-5">
             <input
@@ -320,20 +320,22 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
           </label>
         </div>
 
-        <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
-          <div className="flex items-center h-5">
-            <input
-              type="checkbox"
-              id="notForBlog"
-              checked={notForBlog}
-              onChange={(e) => onNotForBlogChange && onNotForBlogChange(e.target.checked)}
-              className="w-5 h-5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer"
-            />
+        {!isPublicCreator && (
+          <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
+            <div className="flex items-center h-5">
+              <input
+                type="checkbox"
+                id="notForBlog"
+                checked={notForBlog}
+                onChange={(e) => onNotForBlogChange && onNotForBlogChange(e.target.checked)}
+                className="w-5 h-5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer"
+              />
+            </div>
+            <label htmlFor="notForBlog" className="text-sm font-bold text-gray-700 cursor-pointer flex items-center gap-2">
+              <EyeOff className="w-4 h-4 text-amber-500" /> Exclude from Blog
+            </label>
           </div>
-          <label htmlFor="notForBlog" className="text-sm font-bold text-gray-700 cursor-pointer flex items-center gap-2">
-            <EyeOff className="w-4 h-4 text-amber-500" /> Exclude from Blog
-          </label>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export const PublicCreatorWarning: React.FC = () => {
       </h3>
       
       <ol className="list-decimal pl-5 space-y-1.5 ml-2">
-        <li>Select a <strong>Lesson Type</strong> to enable the Gemini generator link.</li>
+        <li>Select a <strong>Lesson Type</strong> first so the right Gemini link is provided.</li>
         <li>
           Click <strong>Get JSON from Gemini</strong> to open a pre-prompted AI chat.<br /> 
           Tell Gemini to generate the worksheet content for the topic, language, and difficulty level desired.<br />

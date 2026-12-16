@@ -38,6 +38,8 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
   onPasteFromClipboard,
   onCheckFormat
 }) => {
+  const [showLessonTypeModal, setShowLessonTypeModal] = React.useState(false);
+
   const format = liveDetection.format;
   const badgeStyle = getFormatBadgeStyle(format);
   const tooltip = getFormatTooltip(liveDetection);
@@ -102,9 +104,13 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
               <Info className="w-4 h-4" /> Get JSON from Gemini
             </a>
           ) : (
-            <span className="text-[10px] font-bold text-gray-400 flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-md border border-gray-200 cursor-not-allowed opacity-70" title="Select a Lesson Type first">
+            <button
+              type="button"
+              onClick={() => setShowLessonTypeModal(true)}
+              className="text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-md border border-blue-100 transition-colors cursor-pointer"
+            >
               <Info className="w-4 h-4" /> Get JSON from Gemini
-            </span>
+            </button>
           )}
         </div>
       </div>
@@ -178,6 +184,30 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
             onCancel={onVisualEditorToggle}
           />
         )}
+      </Modal>
+
+      <Modal
+        isOpen={showLessonTypeModal}
+        onClose={() => setShowLessonTypeModal(false)}
+        title="Select a Lesson Type First"
+        maxWidth="max-w-md"
+      >
+        <div className="p-6 text-center">
+          <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+            <Info className="w-6 h-6" />
+          </div>
+          <p className="text-gray-600 text-sm leading-relaxed mb-6">
+            Please select a <strong>Lesson Type</strong> first so we can open the right Gemini generator link for your worksheet.
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setShowLessonTypeModal(false)}
+            className="w-full"
+          >
+            Got it
+          </Button>
+        </div>
       </Modal>
     </div>
   );
