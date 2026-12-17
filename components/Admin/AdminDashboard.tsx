@@ -4,9 +4,10 @@ import { LessonList } from './LessonList';
 import { LessonEditor } from './LessonEditorRefactored';
 import { TTSStudioModal } from './TTSStudioModal';
 import { isAdmin, triggerCloudflareRebuild } from '../../services/pocketbase';
+import { buildShareLessonUrl } from '../../utils/lessonEditorHelpers';
 import { Button } from '../UI/Button';
 import { Modal } from '../UI/Modal';
-import { LayoutDashboard, ArrowLeft, Plus, RefreshCw, Rocket, Mic } from 'lucide-react';
+import { LayoutDashboard, ArrowLeft, Plus, RefreshCw, Rocket, Mic, Share2, ExternalLink, Copy, Check } from 'lucide-react';
 
 interface AdminDashboardProps {
     onBack: () => void;
@@ -22,6 +23,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
     const [isRebuilding, setIsRebuilding] = useState(false);
     const [rebuildStatus, setRebuildStatus] = useState<string | null>(null);
     const [showRebuildPrompt, setShowRebuildPrompt] = useState(false);
+    const [savedShareUrl, setSavedShareUrl] = useState<string | null>(null);
+    const [shareCopied, setShareCopied] = useState(false);
     const [showTTSModal, setShowTTSModal] = useState(false);
 
     const handleLoginSuccess = () => {
@@ -61,9 +64,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
         setAdminView('list');
     };
 
-    const handleSaveLesson = () => {
+    const handleSaveLesson = (savedRecord?: any) => {
         handleBackToList();
-        setShowRebuildPrompt(true);
+        if (savedRecord?.id && (savedRecord?.notForBlog || savedRecord?.lessonType === 'custom-html')) {
+            setSavedShareUrl(buildShareLessonUrl(savedRecord.id));
+            setShareCopied(false);
+        } else {
+            setShowRebuildPrompt(true);
+        }
     };
 
     const handleManualRebuild = async () => {
@@ -162,6 +170,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
                 isOpen={showTTSModal}
                 onClose={() => setShowTTSModal(false)}
             />
+
+            <Modal
+                isOpen={Boolean(savedShareUrl)}
+                onClose={() => setSavedShareUrl(null)}
+                title="Saved — Ready to Share"
+                maxWidth="max-w-md"
+            >
+                <div className="p-6 text-center space-y-5">
+                    <div className="mx-auto w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600">
+                        <Share2 className="w-8 h-8" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-2">Page Saved to PocketBase</h3>
+                        <p className="text-sm text-gray-600">
+                            This page is excluded from the blog, so no Astro rebuild is needed. Share the direct link below:
+                        </p>
+                    </div>
+                    {savedShareUrl && (
+                        <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono text-gray-700 break-all text-left select-all">
+                            {savedShareUrl}
+                        </div>
+                    )}
+                    <div className="flex flex-wrap gap-3 justify-center pt-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                if (!savedShareUrl) return;
+                                navigator.clipboard.writeText(savedShareUrl);
+                                setShareCopied(true);
+                                setTimeout(() => setShareCopied(false), 2000);
+                            }}
+                            className="items-center gap-2 px-5"
+                        >
+                            {shareCopied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                            {shareCopied ? 'Copied!' : 'Copy Share Link'}
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                if (savedShareUrl) window.open(savedShareUrl, '_blank');
+                            }}
+                            className="items-center gap-2 px-5"
+                        >
+                            <ExternalLink className="w-4 h-4" /> Open Page
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
 
             <Modal
                 isOpen={showRebuildPrompt}

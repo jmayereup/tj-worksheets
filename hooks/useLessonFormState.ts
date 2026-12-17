@@ -61,6 +61,11 @@ export const useLessonFormState = (
 
   const setLessonType = (newType: string) => {
     setLessonTypeState(newType);
+    if (newType === 'custom-html') {
+      setNotForBlog(true);
+      setLanguage(prev => prev || 'English');
+      setSelectedTags(prev => (prev.length ? prev : ['general']));
+    }
     if (isTestLessonType(newType)) {
       setMetadataState(prev => ({
         ...prev,
@@ -86,7 +91,7 @@ export const useLessonFormState = (
       setSelectedTags(lesson.tags || []);
       setVideoUrl(lesson.videoUrl || '');
       setIsVideoLesson(lesson.isVideoLesson || false);
-      setNotForBlog(lesson.notForBlog || false);
+      setNotForBlog(type === 'custom-html' ? true : (lesson.notForBlog || false));
       setLessonTypeState(type);
       
       setMetadata({

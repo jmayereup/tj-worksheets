@@ -13,6 +13,7 @@ import { LessonMedia } from '../UI/LessonMedia';
 
 import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl } from '../../services/pocketbase';
 import { TextSizeProvider, useTextSize } from '../../context/TextSizeContext';
+import { StandaloneHtmlView } from './StandaloneHtmlView';
 
 const InformationGapView = React.lazy(() => import('./InformationGapView').then(m => ({ default: m.InformationGapView })));
 const WorksheetView = React.lazy(() => import('./WorksheetView').then(m => ({ default: m.WorksheetView })));
@@ -591,8 +592,14 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
   );
 };
 
-export const LessonView: React.FC<Props> = (props) => (
-  <TextSizeProvider>
-    <LessonViewContent {...props} />
-  </TextSizeProvider>
-);
+export const LessonView: React.FC<Props> = (props) => {
+  if (props.lesson.lessonType === 'custom-html') {
+    const html = typeof props.lesson.content === 'string' ? props.lesson.content : '';
+    return <StandaloneHtmlView html={html} title={props.lesson.title || 'Custom HTML Page'} />;
+  }
+  return (
+    <TextSizeProvider>
+      <LessonViewContent {...props} />
+    </TextSizeProvider>
+  );
+};

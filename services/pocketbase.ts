@@ -139,7 +139,10 @@ export const fetchLessons = async (language: string, level: string) => {
       const title = record.title || (content && typeof content === 'object' ? (content as any).title : null) || 'Untitled';
 
       // Extract a snippet for the description, removing the title if it's at the start
-      let description = (content && typeof content === 'object' ? (content as any).readingText : '') || '';
+      let description =
+        record.lessonType === 'custom-html'
+          ? (record.seo || 'Custom standalone HTML page')
+          : ((content && typeof content === 'object' ? (content as any).readingText : '') || '');
       if (description.startsWith(title)) {
         description = description.substring(title.length).trim();
       }
@@ -249,7 +252,7 @@ export const fetchPaginatedLessons = async (
   try {
     const options: any = {
       sort: '-created',
-      fields: 'id,collectionId,collectionName,title,level,language,lessonType,created,image,videoUrl,creatorId,seo:excerpt(150,true)'
+      fields: 'id,collectionId,collectionName,title,level,language,lessonType,notForBlog,created,image,videoUrl,creatorId,seo:excerpt(150,true)'
     };
 
     const filters: string[] = [];

@@ -50,7 +50,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
           className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-          placeholder="Gemini will fill this in..."
+          placeholder={lessonType === 'custom-html' ? 'Auto-filled from <title> or enter page title...' : 'Gemini will fill this in...'}
         />
       </div>
 
@@ -79,7 +79,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               onChange={onLevelChange}
               options={LEVEL_OPTIONS}
               placeholder="Select level..."
-              required={!isPublicCreator}
+              required={!isPublicCreator && lessonType !== 'custom-html'}
               icon={<Layers className="h-4 w-4 text-gray-400" />}
               className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none hover:border-gray-300 transition-colors"
             />
@@ -93,6 +93,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           value={lessonType}
           onChange={onLessonTypeChange}
           required
+          isPublicCreator={isPublicCreator}
         />
       </div>
 

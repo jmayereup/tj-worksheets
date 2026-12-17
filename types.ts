@@ -276,6 +276,7 @@ export const formatLessonType = (type?: string): string => {
   if (!type) return '';
   if (type === 'quiz-element') return 'Quiz (Legacy)';
   if (type === 'tj-test' || type === 'test') return 'Test';
+  if (type === 'custom-html') return 'Custom HTML';
   return type.charAt(0).toUpperCase() + type.slice(1).replace(/-/g, ' ');
 };
 

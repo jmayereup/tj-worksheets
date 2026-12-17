@@ -1,4 +1,4 @@
-export type ContentFormat = 'json' | 'html' | 'invalid';
+export type ContentFormat = 'json' | 'html' | 'standalone-html' | 'invalid';
 
 export interface CustomElementAttribute {
   name: string;
@@ -12,9 +12,18 @@ export interface ParsedCustomElement {
   innerHtml: string;
 }
 
+export interface ParsedStandaloneHtml {
+  html: string;
+  title: string | null;
+  description: string | null;
+  byteSize: number;
+  isFullDocument: boolean;
+}
+
 export type DetectedContent =
   | { format: 'json'; value: any }
   | { format: 'html'; value: ParsedCustomElement }
+  | { format: 'standalone-html'; value: ParsedStandaloneHtml }
   | { format: 'invalid'; error: string };
 
 const INVALID_JSON_MESSAGE = 'Content does not begin with JSON ([ or {) or a custom HTML element (<).';
@@ -137,12 +146,75 @@ export const parseContent = (raw: string | null | undefined): DetectedContent =>
   return { format: 'invalid', error: INVALID_JSON_MESSAGE };
 };
 
+export const stripHtmlCodeFence = (raw: string): string => {
+  const trimmed = String(raw ?? '').trim();
+  const match = trimmed.match(/^```(?:html|htm)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i);
+  return match ? match[1].trim() : trimmed;
+};
+
+export const extractHtmlMetadata = (raw: string): { title: string | null; description: string | null } => {
+  const text = String(raw ?? '');
+  if (!text.trim()) return { title: null, description: null };
+
+  if (typeof DOMParser !== 'undefined') {
+    try {
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      const title = doc.querySelector('title')?.textContent?.trim() || null;
+      const description =
+        doc.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ||
+        doc.querySelector('meta[property="og:description"]')?.getAttribute('content')?.trim() ||
+        null;
+      return { title, description };
+    } catch {
+      // Fall through to regex extraction
+    }
+  }
+
+  const titleMatch = text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() || null : null;
+
+  const descMatch =
+    text.match(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i) ||
+    text.match(/<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']description["'][^>]*>/i);
+  const description = descMatch ? descMatch[1].trim() || null : null;
+
+  return { title, description };
+};
+
+export const parseStandaloneHtml = (raw: string | null | undefined): DetectedContent => {
+  if (raw == null) return { format: 'invalid', error: 'Paste or upload an HTML document.' };
+  const trimmed = String(raw).trim();
+  if (!trimmed) return { format: 'invalid', error: 'Paste or upload an HTML document.' };
+
+  if (!/<[a-z!][\s\S]*>/i.test(trimmed)) {
+    return { format: 'invalid', error: 'Content does not appear to contain valid HTML markup.' };
+  }
+
+  const byteSize =
+    typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(trimmed).length : trimmed.length;
+  const isFullDocument = /<!doctype\s+html|<html[\s>]/i.test(trimmed);
+  const { title, description } = extractHtmlMetadata(trimmed);
+
+  return {
+    format: 'standalone-html',
+    value: {
+      html: trimmed,
+      title,
+      description,
+      byteSize,
+      isFullDocument,
+    },
+  };
+};
+
 export const getFormatLabel = (format: ContentFormat): string => {
   switch (format) {
     case 'json':
       return 'JSON';
     case 'html':
       return 'HTML Custom Element';
+    case 'standalone-html':
+      return 'Standalone HTML';
     default:
       return 'Invalid';
   }

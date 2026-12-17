@@ -37,6 +37,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   }, [language]);
 
   const disabledTooltip = !isContentValid ? 'Fix the content format first' : undefined;
+  const isCustomHtml = lessonType === 'custom-html';
 
   return (
     <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-gray-100 flex-wrap">
@@ -63,7 +64,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         title={disabledTooltip} 
         className="border-indigo-200 text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <Code className="w-4 h-4 mr-2" /> Copy Embed
+        <Code className="w-4 h-4 mr-2" /> {isCustomHtml ? 'Copy HTML' : 'Copy Embed'}
       </Button>
       
       <Button 
@@ -74,7 +75,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         title={disabledTooltip} 
         className="shadow-lg shadow-green-100 px-6 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <Globe className="w-4 h-4 mr-2" /> Save as HTML
+        <Globe className="w-4 h-4 mr-2" /> {isCustomHtml ? 'Download .html' : 'Save as HTML'}
       </Button>
 
       {!isPublicCreator && (
@@ -88,7 +89,10 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
             title={disabledTooltip} 
             className="px-10 shadow-lg shadow-green-100 w-full disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Save className="w-4 h-4 mr-2" /> {lessonId ? 'Update Online Worksheet' : 'Create Online Worksheet'}
+            <Save className="w-4 h-4 mr-2" />{' '}
+            {isCustomHtml
+              ? (lessonId ? 'Update Custom HTML Page' : 'Create Custom HTML Page')
+              : (lessonId ? 'Update Online Worksheet' : 'Create Online Worksheet')}
           </Button>
           
           {!isPocketbaseSupported && language && (

@@ -52,7 +52,14 @@ async function fetchLessonMeta(lessonId) {
   if (!res.ok) return null;
   const record = await res.json();
 
-  const content = typeof record.content === 'string' ? JSON.parse(record.content) : record.content;
+  let content = record.content;
+  if (typeof content === 'string') {
+    try {
+      content = JSON.parse(content);
+    } catch {
+      content = {};
+    }
+  }
   const title = record.title || content?.title || 'Untitled Worksheet';
 
   let description = record.seo || content?.seo_intro || content?.readingText || '';
@@ -60,7 +67,11 @@ async function fetchLessonMeta(lessonId) {
     description = description.substring(title.length).trim();
   }
   description = description.substring(0, 160) + (description.length > 160 ? '...' : '');
-  if (!description) description = 'Interactive language learning worksheet';
+  if (!description) {
+    description = record.lessonType === 'custom-html'
+      ? 'Interactive standalone web page'
+      : 'Interactive language learning worksheet';
+  }
 
   // Build image URL
   let imageUrl = '';

@@ -7,20 +7,21 @@ import { MediaSection } from './LessonEditor/MediaSection';
 import { SEOSection } from './LessonEditor/SEOSection';
 import { HTMLContentSection } from './LessonEditor/HTMLContentSection';
 import { JSONContentSection } from './LessonEditor/JSONContentSection';
+import { StandaloneHTMLSection } from './LessonEditor/StandaloneHTMLSection';
 import { ActionButtons } from './LessonEditor/ActionButtons';
 import { useLessonFormState } from '../../hooks/useLessonFormState';
 import { useContentParsing } from '../../hooks/useContentParsing';
 import { useFileHandlers } from '../../hooks/useFileHandlers';
 import { useLessonActions } from '../../hooks/useLessonActions';
 import { createValidationMessage } from '../../utils/contentValidation';
-import { parseContent } from '../../utils/contentFormat';
+import { parseContent, parseStandaloneHtml, stripHtmlCodeFence } from '../../utils/contentFormat';
 import { FileJson } from 'lucide-react';
 
 interface LessonEditorProps {
   lessonId: string | null;
   initialData?: any;
   isPublicCreator?: boolean;
-  onSave: () => void;
+  onSave: (savedRecord?: any) => void;
   onCancel: () => void;
   onPreview: (lesson: any) => void;
 }
@@ -44,7 +45,8 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
   const { liveDetection, isContentValid, isJsonContent, autoSEO, autoTitle } = useContentParsing(
     jsonContent,
     formState.title,
-    formState.metadata.seo
+    formState.metadata.seo,
+    formState.lessonType
   );
 
   const lessonActions = useLessonActions({
@@ -105,8 +107,25 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
   };
 
   const handlePasteFromClipboard = async () => {
-    const text = await lessonActions.handlePasteFromClipboard(handleContentChange);
+    const text = await lessonActions.handlePasteFromClipboard((raw) => {
+      const cleaned = formState.lessonType === 'custom-html' ? stripHtmlCodeFence(raw) : raw;
+      handleContentChange(cleaned);
+    });
     if (text) {
+      if (formState.lessonType === 'custom-html') {
+        const cleaned = stripHtmlCodeFence(text);
+        const detected = parseStandaloneHtml(cleaned);
+        if (detected.format === 'standalone-html') {
+          if (detected.value.title && !formState.title.trim()) {
+            actions.setTitle(detected.value.title);
+          }
+          if (detected.value.description && !formState.metadata.seo.trim()) {
+            actions.setMetadata({ seo: detected.value.description });
+          }
+        }
+        return;
+      }
+
       const detected = parseContent(text);
       if (detected.format === 'json') {
         const parsed = detected.value as any;
@@ -121,6 +140,28 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
       }
     }
   };
+
+  const handleUploadHtmlFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      const cleaned = stripHtmlCodeFence(text);
+      handleContentChange(cleaned);
+      const detected = parseStandaloneHtml(cleaned);
+      if (detected.format === 'standalone-html') {
+        if (!formState.title.trim()) {
+          const fallbackTitle = file.name.replace(/\.(html|htm)$/i, '').replace(/[-_]+/g, ' ').trim();
+          actions.setTitle(detected.value.title || fallbackTitle);
+        }
+        if (detected.value.description && !formState.metadata.seo.trim()) {
+          actions.setMetadata({ seo: detected.value.description });
+        }
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to read uploaded HTML file.');
+    }
+  };
+
+  const isCustomHtml = formState.lessonType === 'custom-html';
 
   if (fetching) {
     return (
@@ -191,26 +232,41 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
           onChange={(seo) => actions.setMetadata({ seo })}
         />
 
-        <HTMLContentSection
-          html={formState.metadata.html}
-          onChange={(html) => actions.setMetadata({ html })}
-        />
+        {!isCustomHtml && (
+          <HTMLContentSection
+            html={formState.metadata.html}
+            onChange={(html) => actions.setMetadata({ html })}
+          />
+        )}
 
-        <JSONContentSection
-          jsonContent={jsonContent}
-          lessonType={formState.lessonType}
-          liveDetection={liveDetection}
-          isContentValid={isContentValid}
-          isJsonContent={isJsonContent}
-          showVisualEditor={formState.ui.showVisualEditor}
-          validationMessage={formState.ui.validationMessage}
-          error={error}
-          onContentChange={handleContentChange}
-          onVisualEditorToggle={() => actions.setUI({ showVisualEditor: !formState.ui.showVisualEditor })}
-          onVisualEditorApply={handleVisualEditorApply}
-          onPasteFromClipboard={handlePasteFromClipboard}
-          onCheckFormat={handleCheckFormat}
-        />
+        {isCustomHtml ? (
+          <StandaloneHTMLSection
+            htmlContent={jsonContent}
+            liveDetection={liveDetection}
+            isContentValid={isContentValid}
+            validationMessage={formState.ui.validationMessage}
+            error={error}
+            onContentChange={handleContentChange}
+            onPasteFromClipboard={handlePasteFromClipboard}
+            onUploadFile={handleUploadHtmlFile}
+          />
+        ) : (
+          <JSONContentSection
+            jsonContent={jsonContent}
+            lessonType={formState.lessonType}
+            liveDetection={liveDetection}
+            isContentValid={isContentValid}
+            isJsonContent={isJsonContent}
+            showVisualEditor={formState.ui.showVisualEditor}
+            validationMessage={formState.ui.validationMessage}
+            error={error}
+            onContentChange={handleContentChange}
+            onVisualEditorToggle={() => actions.setUI({ showVisualEditor: !formState.ui.showVisualEditor })}
+            onVisualEditorApply={handleVisualEditorApply}
+            onPasteFromClipboard={handlePasteFromClipboard}
+            onCheckFormat={handleCheckFormat}
+          />
+        )}
 
         <ActionButtons
           isPublicCreator={isPublicCreator}

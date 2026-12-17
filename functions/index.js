@@ -39,7 +39,9 @@ function buildLessonMeta(record, filesBase) {
     : rawDesc;
 
   if (!description) {
-    description = 'Interactive language learning worksheet';
+    description = record?.lessonType === 'custom-html'
+      ? 'Interactive standalone web page'
+      : 'Interactive language learning worksheet';
   }
 
   let imageUrl = '';

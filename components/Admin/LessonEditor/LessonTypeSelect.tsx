@@ -7,15 +7,21 @@ interface LessonTypeSelectProps {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  isPublicCreator?: boolean;
 }
 
 export const LessonTypeSelect: React.FC<LessonTypeSelectProps> = ({
   value,
   onChange,
-  required = false
+  required = false,
+  isPublicCreator = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const visibleOptions = LESSON_TYPE_OPTIONS.filter(
+    (opt) => !(isPublicCreator && opt === 'custom-html')
+  );
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -77,7 +83,7 @@ export const LessonTypeSelect: React.FC<LessonTypeSelectProps> = ({
           className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden max-h-72 overflow-y-auto custom-scrollbar"
           role="listbox"
         >
-          {value && !LESSON_TYPE_OPTIONS.includes(value as any) && (
+          {value && !visibleOptions.includes(value as any) && (
             <div
               onClick={() => handleSelect(value)}
               className="flex items-center justify-between px-4 py-2.5 text-sm cursor-pointer bg-green-50 text-green-700 font-bold"
@@ -91,7 +97,7 @@ export const LessonTypeSelect: React.FC<LessonTypeSelectProps> = ({
             </div>
           )}
 
-          {LESSON_TYPE_OPTIONS.map((opt) => {
+          {visibleOptions.map((opt) => {
             const isSelected = value === opt;
             const isWC = isExternalWebComponent(opt);
             return (

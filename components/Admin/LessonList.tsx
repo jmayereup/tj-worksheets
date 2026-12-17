@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { getCurrentUser, fetchLessonById } from '../../services/pocketbase';
 import { usePaginatedLessons, useDeleteLesson } from '../../hooks/useLessons';
 import { Button } from '../UI/Button';
-import { Edit, Trash2, ExternalLink, RefreshCw, Layers, Globe, Calendar, Eye, EyeOff, Search, FileText, CheckSquare, Square, Rocket, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Edit, Trash2, ExternalLink, RefreshCw, Layers, Globe, Calendar, Eye, EyeOff, Search, FileText, CheckSquare, Square, Rocket, ChevronLeft, ChevronRight, ChevronDown, Share2, Check } from 'lucide-react';
 import { extractVocabularyFromLessons } from '../../utils/vocabularyExtractor';
 import { LANGUAGE_OPTIONS, LESSON_TYPE_OPTIONS, formatLessonType } from '../../types';
 import { isExternalWebComponent } from '../../utils/componentMapper';
+import { buildShareLessonUrl } from '../../utils/lessonEditorHelpers';
 
 interface LessonListProps {
     onEdit: (id: string) => void;
@@ -24,6 +25,7 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
 
     const [selectedLessonIds, setSelectedLessonIds] = useState<Set<string>>(new Set());
     const [isBuilding, setIsBuilding] = useState(false);
+    const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
     const currentUser = getCurrentUser();
 
     const isSystemAdmin = currentUser?.collectionName === '_superusers' || currentUser?.isAdmin === true;
@@ -79,6 +81,19 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
             } catch (err) {
                 alert('Failed to delete lesson');
             }
+        }
+    };
+
+    const handleCopyShareLink = async (lessonId: string) => {
+        try {
+            const shareUrl = buildShareLessonUrl(lessonId);
+            await navigator.clipboard.writeText(shareUrl);
+            setCopiedShareId(lessonId);
+            setTimeout(() => {
+                setCopiedShareId(prev => (prev === lessonId ? null : prev));
+            }, 2000);
+        } catch (err) {
+            console.error('Failed to copy share link:', err);
         }
     };
 
@@ -262,16 +277,25 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                         {filteredLessons.map((lesson) => (
                             <tr key={lesson.id} className={`hover:bg-green-50/30 transition-colors group ${selectedLessonIds.has(lesson.id) ? 'bg-indigo-50/20' : ''}`}>
                                 <td className="px-6 py-5 text-center">
-                                    <button 
-                                        onClick={() => toggleSelection(lesson.id)}
-                                        className="text-gray-400 hover:text-indigo-600 transition-colors"
-                                    >
-                                        {selectedLessonIds.has(lesson.id) ? (
-                                            <CheckSquare className="w-5 h-5 text-indigo-600" />
-                                        ) : (
+                                    {lesson.lessonType === 'custom-html' ? (
+                                        <span
+                                            className="inline-flex items-center justify-center text-gray-200 cursor-not-allowed"
+                                            title="Custom HTML pages cannot be combined into Word Blaster"
+                                        >
                                             <Square className="w-5 h-5" />
-                                        )}
-                                    </button>
+                                        </span>
+                                    ) : (
+                                        <button 
+                                            onClick={() => toggleSelection(lesson.id)}
+                                            className="text-gray-400 hover:text-indigo-600 transition-colors"
+                                        >
+                                            {selectedLessonIds.has(lesson.id) ? (
+                                                <CheckSquare className="w-5 h-5 text-indigo-600" />
+                                            ) : (
+                                                <Square className="w-5 h-5" />
+                                            )}
+                                        </button>
+                                    )}
                                 </td>
                                 <td className="px-6 py-5">
                                     <div className="flex items-center gap-4">
@@ -305,9 +329,11 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-black border border-blue-100 uppercase">
                                             <Globe className="w-3 h-3" /> {lesson.language}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-black border border-purple-100 uppercase">
-                                            <Layers className="w-3 h-3" /> {lesson.level}
-                                        </span>
+                                        {lesson.level && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-black border border-purple-100 uppercase">
+                                                <Layers className="w-3 h-3" /> {lesson.level}
+                                            </span>
+                                        )}
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-green-50 text-green-700 text-[10px] font-black border border-green-100 uppercase">
                                             <FileText className="w-3 h-3" /> {formatLessonType(lesson.lessonType)}
                                         </span>
@@ -335,11 +361,27 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                         >
                                             <Eye className="w-4 h-4 p-0" /> 
                                         </Button>
+                                        {(lesson.notForBlog || lesson.lessonType === 'custom-html') && (
+                                            <Button 
+                                                variant="outline" 
+                                                size="icon" 
+                                                onClick={() => handleCopyShareLink(lesson.id)}
+                                                title="Copy Share Link"
+                                                className="p-2 h-9 w-9 text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                                            >
+                                                {copiedShareId === lesson.id ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
+                                            </Button>
+                                        )}
                                         <Button 
                                             variant="outline" 
                                             size="icon" 
-                                            onClick={() => window.open(`https://www.teacherjake.com/pb/${lesson.id}`, '_blank')}
-                                            title="View Public Worksheet"
+                                            onClick={() => window.open(
+                                                (lesson.notForBlog || lesson.lessonType === 'custom-html')
+                                                    ? buildShareLessonUrl(lesson.id)
+                                                    : `https://www.teacherjake.com/pb/${lesson.id}`,
+                                                '_blank'
+                                            )}
+                                            title={(lesson.notForBlog || lesson.lessonType === 'custom-html') ? 'Open Shareable Page' : 'View Public Worksheet'}
                                             className="p-2 h-9 w-9"
                                         >
                                             <ExternalLink className="w-4 h-4" /> 
@@ -379,16 +421,25 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                     {filteredLessons.map((lesson) => (
                         <div key={lesson.id} className={`p-4 space-y-4 hover:bg-green-50/20 transition-colors ${selectedLessonIds.has(lesson.id) ? 'bg-indigo-50/20' : ''}`}>
                             <div className="flex items-start gap-3">
-                                <button 
-                                    onClick={() => toggleSelection(lesson.id)}
-                                    className="mt-1 text-gray-400 hover:text-indigo-600 transition-colors shrink-0"
-                                >
-                                    {selectedLessonIds.has(lesson.id) ? (
-                                        <CheckSquare className="w-6 h-6 text-indigo-600" />
-                                    ) : (
+                                {lesson.lessonType === 'custom-html' ? (
+                                    <span
+                                        className="mt-1 text-gray-200 shrink-0 cursor-not-allowed"
+                                        title="Custom HTML pages cannot be combined into Word Blaster"
+                                    >
                                         <Square className="w-6 h-6" />
-                                    )}
-                                </button>
+                                    </span>
+                                ) : (
+                                    <button 
+                                        onClick={() => toggleSelection(lesson.id)}
+                                        className="mt-1 text-gray-400 hover:text-indigo-600 transition-colors shrink-0"
+                                    >
+                                        {selectedLessonIds.has(lesson.id) ? (
+                                            <CheckSquare className="w-6 h-6 text-indigo-600" />
+                                        ) : (
+                                            <Square className="w-6 h-6" />
+                                        )}
+                                    </button>
+                                )}
                                 <div 
                                     className="w-20 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 shadow-sm cursor-pointer hover:opacity-80 transition-opacity"
                                     onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
@@ -414,12 +465,19 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[9px] font-black border border-blue-100 uppercase">
                                             <Globe className="w-2.5 h-2.5" /> {lesson.language}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[9px] font-black border border-purple-100 uppercase">
-                                            <Layers className="w-2.5 h-2.5" /> {lesson.level}
-                                        </span>
+                                        {lesson.level && (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[9px] font-black border border-purple-100 uppercase">
+                                                <Layers className="w-2.5 h-2.5" /> {lesson.level}
+                                            </span>
+                                        )}
                                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-green-50 text-green-700 text-[9px] font-black border border-green-100 uppercase">
                                             <FileText className="w-2.5 h-2.5" /> {formatLessonType(lesson.lessonType)}
                                         </span>
+                                        {lesson.notForBlog && (
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[9px] font-black border border-amber-100 uppercase">
+                                                <EyeOff className="w-2.5 h-2.5" /> Not For Blog
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -445,12 +503,32 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                 <Button 
                                     variant="outline" 
                                     size="sm" 
-                                    onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
+                                    onClick={() => window.open(
+                                        (lesson.notForBlog || lesson.lessonType === 'custom-html')
+                                            ? buildShareLessonUrl(lesson.id)
+                                            : `/?lesson=${lesson.id}`,
+                                        '_blank'
+                                    )}
                                     className="flex flex-col items-center justify-center h-auto py-2 px-1 gap-1"
                                 >
                                     <ExternalLink className="w-4 h-4" />
-                                    <span className="text-[9px] font-black uppercase tracking-tighter">Public</span>
+                                    <span className="text-[9px] font-black uppercase tracking-tighter">
+                                        {(lesson.notForBlog || lesson.lessonType === 'custom-html') ? 'Share' : 'Public'}
+                                    </span>
                                 </Button>
+                                {(lesson.notForBlog || lesson.lessonType === 'custom-html') && (
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={() => handleCopyShareLink(lesson.id)}
+                                        className="flex flex-col items-center justify-center h-auto py-2 px-1 text-indigo-600 border-indigo-200 gap-1"
+                                    >
+                                        {copiedShareId === lesson.id ? <Check className="w-4 h-4 text-green-600" /> : <Share2 className="w-4 h-4" />}
+                                        <span className="text-[9px] font-black uppercase tracking-tighter">
+                                            {copiedShareId === lesson.id ? 'Copied' : 'Copy Link'}
+                                        </span>
+                                    </Button>
+                                )}
                                 {(lesson.creatorId === currentUser?.id || isSystemAdmin) && (
                                     <>
                                         <Button 

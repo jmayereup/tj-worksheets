@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useLessons, useLesson } from './hooks/useLessons';
 import { ParsedLesson, LANGUAGE_OPTIONS, LEVEL_OPTIONS, TAG_OPTIONS, formatLessonType } from './types';
 import { LessonView } from './components/Lesson/LessonView';
+import { StandaloneHtmlView } from './components/Lesson/StandaloneHtmlView';
 import { Button } from './components/UI/Button';
-import { BookOpen, Search, FlaskConical, Video, Feather, FileText, X, LogIn, LogOut, AlertTriangle, User, ChevronDown } from 'lucide-react';
+import { BookOpen, Search, FlaskConical, Video, Feather, FileText, X, LogIn, LogOut, AlertTriangle, User, ChevronDown, Edit } from 'lucide-react';
 import { BrowserSupportWarning } from './components/UI/BrowserSupportWarning';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { LessonEditor } from './components/Admin/LessonEditorRefactored';
 import { WebComponentPreview } from './components/Lesson/WebComponentPreview';
-import { clearPreviewStorage } from './utils/lessonEditorHelpers';
+import { clearPreviewStorage, buildShareLessonUrl } from './utils/lessonEditorHelpers';
 import { SearchableSelect } from './components/UI/SearchableSelect';
 import { LoginForm } from './components/Admin/LoginForm';
 import { isAuthenticated, isAdmin, requireAdmin, logout, getCurrentUser, fetchTeacherSubmissionUrl } from './services/pocketbase';
@@ -69,6 +70,15 @@ const App: React.FC = () => {
             setCurrentLesson(currentLessonFromQuery);
         }
     }, [currentLessonFromQuery, view]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        if (view === 'lesson' && currentLesson?.title) {
+            document.title = `${currentLesson.title} — Teacher Jake Worksheets`;
+        } else {
+            document.title = 'Language Learning Worksheets';
+        }
+    }, [view, currentLesson?.title]);
 
     // Parse URL params for routing
     useEffect(() => {
@@ -183,6 +193,11 @@ const App: React.FC = () => {
         return <FileText className="w-6 h-6 text-green-500" />;
     };
 
+    const isCustomHtmlLesson = view === 'lesson' && currentLesson?.lessonType === 'custom-html';
+    const customHtmlString = isCustomHtmlLesson && typeof currentLesson?.content === 'string'
+        ? currentLesson.content
+        : '';
+
     return (
         <div className="tj-worksheet-wrapper tj-printable-worksheet min-h-screen font-sans print:min-h-0 print:bg-white bg-gray-50 text-gray-800">
             <BrowserSupportWarning />
@@ -247,22 +262,37 @@ const App: React.FC = () => {
                                         variant="secondary"
                                         onClick={() => {
                                             try {
-                                                const url = new URL(window.location.href);
-                                                if (selectedLessonId) {
-                                                    url.searchParams.set('lesson', selectedLessonId);
-                                                }
-                                                url.searchParams.set('hidenav', '1');
-                                                url.searchParams.set('openExternalBrowser', '1');
-                                                navigator.clipboard.writeText(url.toString());
+                                                const targetUrl = selectedLessonId
+                                                    ? buildShareLessonUrl(selectedLessonId)
+                                                    : window.location.href;
+                                                navigator.clipboard.writeText(targetUrl);
                                                 alert('Link copied to clipboard!');
                                             } catch (e) {
                                                 console.error("Failed to copy share link:", e);
                                             }
                                         }}
-                                        className="hidden sm:inline-flex"
+                                        className={isCustomHtmlLesson ? 'inline-flex' : 'hidden sm:inline-flex'}
                                     >
                                         Share
                                     </Button>
+                                    {isCustomHtmlLesson && isLoggedIn && currentLesson?.id && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                const url = new URL(window.location.href);
+                                                url.search = '';
+                                                url.searchParams.set('view', 'admin');
+                                                url.searchParams.set('edit', currentLesson.id);
+                                                window.location.href = url.toString();
+                                            }}
+                                            className="inline-flex items-center gap-1"
+                                            title="Edit Custom HTML Page"
+                                        >
+                                            <Edit className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">Edit</span>
+                                        </Button>
+                                    )}
 
                                     <button 
                                         onClick={() => {
@@ -324,7 +354,14 @@ const App: React.FC = () => {
                 </nav>
             )}
 
-            <main className="container mx-auto px-0 py-4 print:p-0 print:m-0 print:max-w-none">
+            {isCustomHtmlLesson && hideNav ? (
+                <StandaloneHtmlView
+                    html={customHtmlString}
+                    title={currentLesson?.title || 'Custom HTML Page'}
+                    fullscreen
+                />
+            ) : (
+            <main className={isCustomHtmlLesson ? 'w-full p-0 m-0' : 'container mx-auto px-0 py-4 print:p-0 print:m-0 print:max-w-none'}>
                 {view === 'create' ? (
                     <div className="max-w-6xl mx-auto px-4 sm:px-6">
                         <LessonEditor 
@@ -476,7 +513,7 @@ const App: React.FC = () => {
                                                         {/* Badge / Code-like Ref */}
                                                         <div className="flex items-center gap-2 mb-3">
                                                             <span className="text-[11px] font-black tracking-wider text-[#1a933f] uppercase bg-[#f4fff7] px-2 py-0.5 rounded border border-[#e0f7e9]">
-                                                                {l.language === 'English' ? 'EN' : l.language.substring(0, 2).toUpperCase()}-{l.level}
+                                                                {l.language === 'English' ? 'EN' : l.language.substring(0, 2).toUpperCase()}{l.level ? `-${l.level}` : ''}
                                                             </span>
                                                             <span className="text-[11px] font-black tracking-wider text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                                                                 {formatLessonType(l.lessonType)}
@@ -537,6 +574,11 @@ const App: React.FC = () => {
                         }}
                         onLogout={handleLogout}
                     />
+                ) : isCustomHtmlLesson ? (
+                    <StandaloneHtmlView
+                        html={customHtmlString}
+                        title={currentLesson?.title || 'Custom HTML Page'}
+                    />
                 ) : (
                     currentLesson ? (
                         <LessonView lesson={currentLesson} />
@@ -553,6 +595,7 @@ const App: React.FC = () => {
                     )
                 )}
             </main>
+            )}
 
             {showPreview && currentLesson && (
                 <WebComponentPreview 

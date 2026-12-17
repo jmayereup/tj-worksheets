@@ -19,7 +19,7 @@ interface UseLessonActionsProps {
   jsonContent: string;
   media: MediaState;
   existingData?: any;
-  onSave: () => void;
+  onSave: (savedRecord?: any) => void;
   onPreview: (lesson: any) => void;
   onError: (error: string) => void;
 }
@@ -42,7 +42,7 @@ export const useLessonActions = ({
     try {
       clearPreviewStorage();
 
-      const parsedResult = parseContentWithValidation(jsonContent, formState.title);
+      const parsedResult = parseContentWithValidation(jsonContent, formState.title, formState.lessonType);
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.CANNOT_PREVIEW_INVALID);
         return;
@@ -70,7 +70,7 @@ export const useLessonActions = ({
     }
 
     try {
-      const parsedResult = parseContentWithValidation(jsonContent, formState.title);
+      const parsedResult = parseContentWithValidation(jsonContent, formState.title, formState.lessonType);
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.INVALID_CONTENT_FORMAT);
         return;
@@ -83,7 +83,9 @@ export const useLessonActions = ({
         existingData
       );
 
-      const htmlCompiled = generateEmbedCode(lessonForCompile, lessonForCompile.html);
+      const htmlCompiled = formState.lessonType === 'custom-html'
+        ? parsedResult.parsedContent
+        : generateEmbedCode(lessonForCompile, lessonForCompile.html);
       if (!htmlCompiled) {
         onError(VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
         return;
@@ -96,13 +98,11 @@ export const useLessonActions = ({
         media.audioFile
       );
 
-      if (lessonId) {
-        await updateMutation.mutateAsync({ id: lessonId, data: formData });
-      } else {
-        await createMutation.mutateAsync(formData);
-      }
+      const savedRecord = lessonId
+        ? await updateMutation.mutateAsync({ id: lessonId, data: formData })
+        : await createMutation.mutateAsync(formData);
 
-      onSave();
+      onSave(savedRecord);
     } catch (err: any) {
       onError(err.message || VALIDATION_MESSAGES.FAILED_TO_SAVE_LESSON);
     }
@@ -121,7 +121,7 @@ export const useLessonActions = ({
 
   const handleDownloadJSON = useCallback(() => {
     try {
-      const parsedResult = parseContentWithValidation(jsonContent, formState.title);
+      const parsedResult = parseContentWithValidation(jsonContent, formState.title, formState.lessonType);
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.FAILED_TO_GENERATE_JSON);
         return;
@@ -142,9 +142,15 @@ export const useLessonActions = ({
 
   const handleCopyEmbed = useCallback(() => {
     try {
-      const parsedResult = parseContentWithValidation(jsonContent, formState.title);
+      const parsedResult = parseContentWithValidation(jsonContent, formState.title, formState.lessonType);
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
+        return;
+      }
+
+      if (formState.lessonType === 'custom-html') {
+        navigator.clipboard.writeText(parsedResult.parsedContent);
+        alert("HTML copied to clipboard!");
         return;
       }
 
@@ -169,7 +175,7 @@ export const useLessonActions = ({
 
   const handleDownloadHTML = useCallback(() => {
     try {
-      const parsedResult = parseContentWithValidation(jsonContent, formState.title);
+      const parsedResult = parseContentWithValidation(jsonContent, formState.title, formState.lessonType);
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
         return;
@@ -181,6 +187,11 @@ export const useLessonActions = ({
         lessonId || undefined,
         existingData
       );
+
+      if (formState.lessonType === 'custom-html') {
+        downloadLessonAsHTML(lessonForHTML, parsedResult.parsedContent);
+        return;
+      }
 
       const embedCode = generateEmbedCode(lessonForHTML, lessonForHTML.html);
       if (!embedCode) {

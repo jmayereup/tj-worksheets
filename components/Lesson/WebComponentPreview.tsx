@@ -56,9 +56,12 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
     html: lesson.html
   }, null, 2);
 
+  const isCustomHtml = lesson.lessonType === 'custom-html';
+  const rawCustomHtml = isCustomHtml ? (typeof lesson.content === 'string' ? lesson.content : '') : '';
+
   const componentConfig = getComponentConfig(lesson.lessonType);
 
-  const compiledHtml = compileLessonHtml(lesson, lesson.html || '', submissionUrl);
+  const compiledHtml = isCustomHtml ? rawCustomHtml : compileLessonHtml(lesson, lesson.html || '', submissionUrl);
   const embedCode = compiledHtml;
 
   const handleCopy = () => {
@@ -69,6 +72,7 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
 
   // Register the custom element once when previewing if not already defined
   useEffect(() => {
+    if (isCustomHtml) return;
     if (componentConfig) {
       const scriptId = `script-preview-${lesson.lessonType}`;
       if (!document.getElementById(scriptId)) {
@@ -83,7 +87,7 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
       // This side-effect import handles registration
       import('../../pocketbase-worksheet');
     }
-  }, [lesson.lessonType, componentConfig]);
+  }, [lesson.lessonType, componentConfig, isCustomHtml]);
 
   const renderCompiledPreview = () => {
     const srcDoc = `
@@ -152,6 +156,18 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
 
 
   const renderPreview = () => {
+    if (isCustomHtml) {
+      return (
+        <iframe
+          srcDoc={rawCustomHtml}
+          sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads allow-popups-to-escape-sandbox"
+          allow="microphone; camera; autoplay; clipboard-write; fullscreen"
+          className="w-full h-[65vh] border-0 bg-white"
+          title={lesson.title || 'Custom HTML Preview'}
+        />
+      );
+    }
+
     if (!componentConfig) {
       return (
         <tj-pocketbase-worksheet 
@@ -198,8 +214,12 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50 shrink-0">
           <div>
-            <h2 className="text-xl font-black text-green-900 tracking-tight">Web Component Preview</h2>
-            <p className="text-sm text-gray-500 font-medium">Embed this lesson on any website</p>
+            <h2 className="text-xl font-black text-green-900 tracking-tight">
+              {isCustomHtml ? 'Custom HTML Preview' : 'Web Component Preview'}
+            </h2>
+            <p className="text-sm text-gray-500 font-medium">
+              {isCustomHtml ? 'Sandboxed preview of your standalone HTML page' : 'Embed this lesson on any website'}
+            </p>
           </div>
           <button 
             onClick={onClose}
@@ -222,16 +242,18 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
             <Eye className="w-4 h-4" /> Live Preview
           </button>
           
-          <button 
-            onClick={() => setActiveTab('compiled-preview')}
-            className={`flex items-center gap-2 px-4 py-4 text-xs sm:text-sm font-bold transition-all border-b-2 whitespace-nowrap ${
-              activeTab === 'compiled-preview' 
-                ? 'border-green-600 text-green-700' 
-                : 'border-transparent text-gray-400 hover:text-gray-600'
-            }`}
-          >
-            <Globe className="w-4 h-4" /> Astro Preview (Compiled)
-          </button>
+          {!isCustomHtml && (
+            <button 
+              onClick={() => setActiveTab('compiled-preview')}
+              className={`flex items-center gap-2 px-4 py-4 text-xs sm:text-sm font-bold transition-all border-b-2 whitespace-nowrap ${
+                activeTab === 'compiled-preview' 
+                  ? 'border-green-600 text-green-700' 
+                  : 'border-transparent text-gray-400 hover:text-gray-600'
+              }`}
+            >
+              <Globe className="w-4 h-4" /> Astro Preview (Compiled)
+            </button>
+          )}
 
 
 
@@ -243,7 +265,7 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
                 : 'border-transparent text-gray-400 hover:text-gray-600'
             }`}
           >
-            <Code className="w-4 h-4" /> Embed Code
+            <Code className="w-4 h-4" /> {isCustomHtml ? 'HTML Source' : 'Embed Code'}
           </button>
         </div>
 
@@ -280,7 +302,11 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
               </div>
               <div className="bg-green-50 border border-green-150 p-4 rounded-xl">
                 <p className="text-xs text-green-800 leading-relaxed font-medium">
-                  <strong>Tip:</strong> This is a pre-compiled HTML block including both instructions and the interactive web component. You can paste this code into any HTML page, WordPress custom HTML block, Ghost post, or Notion embed to display this interactive lesson.
+                  {isCustomHtml ? (
+                    <><strong>Tip:</strong> This is your standalone HTML document stored in PocketBase. Save the page and share its link from the Admin list or Share button.</>
+                  ) : (
+                    <><strong>Tip:</strong> This is a pre-compiled HTML block including both instructions and the interactive web component. You can paste this code into any HTML page, WordPress custom HTML block, Ghost post, or Notion embed to display this interactive lesson.</>
+                  )}
                 </p>
               </div>
             </div>

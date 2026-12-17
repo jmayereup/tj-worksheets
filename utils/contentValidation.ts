@@ -1,11 +1,13 @@
-import { DetectedContent } from './contentFormat';
+import { DetectedContent, ContentFormat } from './contentFormat';
 
-export const getFormatLabel = (format: 'json' | 'html' | 'invalid'): string => {
+export const getFormatLabel = (format: ContentFormat): string => {
   switch (format) {
     case 'json':
       return 'JSON';
     case 'html':
       return 'HTML Custom Element';
+    case 'standalone-html':
+      return 'Standalone HTML';
     default:
       return 'Invalid';
   }
@@ -121,6 +123,8 @@ export const getFormatBadgeStyle = (format: DetectedContent['format']): string =
       return 'bg-green-100 text-green-800 border-green-200';
     case 'html':
       return 'bg-blue-100 text-blue-800 border-blue-200';
+    case 'standalone-html':
+      return 'bg-purple-100 text-purple-800 border-purple-200';
     default:
       return 'bg-red-100 text-red-800 border-red-200';
   }
@@ -139,6 +143,12 @@ export const createValidationMessage = (
       ok: true,
       text: `Valid custom element: <${detected.value.tagName}>.`
     };
+  } else if (detected.format === 'standalone-html') {
+    const kb = (detected.value.byteSize / 1024).toFixed(1);
+    return {
+      ok: true,
+      text: `Valid standalone HTML (${kb} KB).`
+    };
   } else {
     return {
       ok: false,
@@ -150,6 +160,9 @@ export const createValidationMessage = (
 export const getFormatTooltip = (detected: DetectedContent): string => {
   if (detected.format === 'html' && detected.value) {
     return `${getFormatLabel(detected.format)} <${detected.value.tagName}>`;
+  } else if (detected.format === 'standalone-html' && detected.value) {
+    const kb = (detected.value.byteSize / 1024).toFixed(1);
+    return `${getFormatLabel(detected.format)} (${kb} KB)`;
   } else if (detected.format === 'invalid') {
     return detected.error;
   }
@@ -159,6 +172,10 @@ export const getFormatTooltip = (detected: DetectedContent): string => {
 export const getFormatDetail = (detected: DetectedContent): string => {
   if (detected.format === 'html' && detected.value) {
     return ` <${detected.value.tagName}>`;
+  }
+  if (detected.format === 'standalone-html' && detected.value) {
+    const kb = (detected.value.byteSize / 1024).toFixed(1);
+    return ` (${kb} KB)`;
   }
   return '';
 };

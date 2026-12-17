@@ -1,12 +1,33 @@
-import { parseContent, DetectedContent } from './contentFormat';
+import { parseContent, parseStandaloneHtml, extractHtmlMetadata, DetectedContent } from './contentFormat';
 import { LessonObjectData, ParsedContentResult } from '../types/lessonEditor';
 import { formatFilename } from '../config/lessonEditor';
 import { compileLessonHtml } from './htmlCompiler';
 
 export const parseContentWithValidation = (
   jsonContent: string,
-  title?: string
+  title?: string,
+  lessonType?: string
 ): ParsedContentResult => {
+  if (lessonType === 'custom-html') {
+    const detected = parseStandaloneHtml(jsonContent);
+    if (detected.format === 'invalid') {
+      return {
+        detected,
+        parsedContent: null,
+        isValid: false,
+        isJson: false,
+        error: detected.error
+      };
+    }
+    return {
+      detected,
+      parsedContent: detected.format === 'standalone-html' ? detected.value.html : jsonContent.trim(),
+      isValid: true,
+      isJson: false,
+      error: null
+    };
+  }
+
   if (!jsonContent.trim()) {
     return {
       detected: { format: 'invalid', error: 'Empty content' },
@@ -99,7 +120,7 @@ export const buildLessonObject = (
     tags: formState.selectedTags || formState.tags || [],
     videoUrl: formState.videoUrl || '',
     isVideoLesson: Boolean(formState.isVideoLesson),
-    notForBlog: Boolean(formState.notForBlog),
+    notForBlog: formState.lessonType === 'custom-html' ? true : Boolean(formState.notForBlog),
     lessonType: formState.lessonType || 'worksheet',
     seo: metadata.seo ?? formState.seo ?? '',
     html: metadata.html ?? formState.html ?? '',
@@ -194,9 +215,15 @@ export const generateEmbedCode = (
 
 export const syncSEOFromContent = (
   jsonContent: string,
-  currentSEO: string
+  currentSEO: string,
+  lessonType?: string
 ): string | null => {
   if (currentSEO.trim()) return null;
+
+  if (lessonType === 'custom-html') {
+    const { description } = extractHtmlMetadata(jsonContent);
+    return description || null;
+  }
   
   const detected = parseContent(jsonContent);
   if (detected.format !== 'json') return null;
@@ -210,8 +237,14 @@ export const syncSEOFromContent = (
 };
 
 export const syncTitleFromContent = (
-  jsonContent: string
+  jsonContent: string,
+  lessonType?: string
 ): string | null => {
+  if (lessonType === 'custom-html') {
+    const { title } = extractHtmlMetadata(jsonContent);
+    return title || null;
+  }
+
   const detected = parseContent(jsonContent);
   if (detected.format !== 'json') return null;
   
@@ -221,6 +254,18 @@ export const syncTitleFromContent = (
   }
   
   return null;
+};
+
+export const buildShareLessonUrl = (lessonId: string): string => {
+  if (typeof window === 'undefined') {
+    return `?lesson=${encodeURIComponent(lessonId)}&hidenav=1&openExternalBrowser=1`;
+  }
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.searchParams.set('lesson', lessonId);
+  url.searchParams.set('hidenav', '1');
+  url.searchParams.set('openExternalBrowser', '1');
+  return url.toString();
 };
 
 export const clearPreviewStorage = (): void => {
