@@ -91,7 +91,7 @@ export const useLessonFormState = (
       setSelectedTags(lesson.tags || []);
       setVideoUrl(lesson.videoUrl || '');
       setIsVideoLesson(lesson.isVideoLesson || false);
-      setNotForBlog(type === 'custom-html' ? true : (lesson.notForBlog || false));
+      setNotForBlog(lesson.notForBlog || false);
       setLessonTypeState(type);
       
       setMetadata({

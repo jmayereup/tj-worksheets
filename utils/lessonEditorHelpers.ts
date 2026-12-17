@@ -120,7 +120,7 @@ export const buildLessonObject = (
     tags: formState.selectedTags || formState.tags || [],
     videoUrl: formState.videoUrl || '',
     isVideoLesson: Boolean(formState.isVideoLesson),
-    notForBlog: formState.lessonType === 'custom-html' ? true : Boolean(formState.notForBlog),
+    notForBlog: Boolean(formState.notForBlog),
     lessonType: formState.lessonType || 'worksheet',
     seo: metadata.seo ?? formState.seo ?? '',
     html: metadata.html ?? formState.html ?? '',

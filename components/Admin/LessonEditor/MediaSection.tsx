@@ -336,22 +336,21 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
                 <input
                   type="checkbox"
                   id="notForBlog"
-                  checked={isCustomHtml ? true : notForBlog}
-                  disabled={isCustomHtml}
+                  checked={notForBlog}
                   onChange={(e) => onNotForBlogChange && onNotForBlogChange(e.target.checked)}
-                  className="w-5 h-5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-5 h-5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer"
                 />
               </div>
               <label
                 htmlFor="notForBlog"
-                className={`text-sm font-bold text-gray-700 flex items-center gap-2 ${isCustomHtml ? 'cursor-default' : 'cursor-pointer'}`}
+                className="text-sm font-bold text-gray-700 flex items-center gap-2 cursor-pointer"
               >
                 <EyeOff className="w-4 h-4 text-amber-500" /> Exclude from Blog
               </label>
             </div>
             {isCustomHtml && (
               <p className="text-xs text-amber-700 ml-8 font-medium">
-                Custom HTML pages are excluded from the blog for now.
+                Excluded from the blog by default. Uncheck to publish on teacherjake.com.
               </p>
             )}
           </div>

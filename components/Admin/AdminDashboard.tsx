@@ -66,7 +66,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
 
     const handleSaveLesson = (savedRecord?: any) => {
         handleBackToList();
-        if (savedRecord?.id && (savedRecord?.notForBlog || savedRecord?.lessonType === 'custom-html')) {
+        if (savedRecord?.id && savedRecord?.notForBlog) {
             setSavedShareUrl(buildShareLessonUrl(savedRecord.id));
             setShareCopied(false);
         } else {

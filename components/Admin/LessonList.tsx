@@ -376,12 +376,12 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                             variant="outline" 
                                             size="icon" 
                                             onClick={() => window.open(
-                                                (lesson.notForBlog || lesson.lessonType === 'custom-html')
+                                                lesson.notForBlog
                                                     ? buildShareLessonUrl(lesson.id)
                                                     : `https://www.teacherjake.com/pb/${lesson.id}`,
                                                 '_blank'
                                             )}
-                                            title={(lesson.notForBlog || lesson.lessonType === 'custom-html') ? 'Open Shareable Page' : 'View Public Worksheet'}
+                                            title={lesson.notForBlog ? 'Open Shareable Page' : 'View Public Worksheet'}
                                             className="p-2 h-9 w-9"
                                         >
                                             <ExternalLink className="w-4 h-4" /> 
@@ -504,16 +504,16 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                     variant="outline" 
                                     size="sm" 
                                     onClick={() => window.open(
-                                        (lesson.notForBlog || lesson.lessonType === 'custom-html')
+                                        lesson.notForBlog
                                             ? buildShareLessonUrl(lesson.id)
-                                            : `/?lesson=${lesson.id}`,
+                                            : `https://www.teacherjake.com/pb/${lesson.id}`,
                                         '_blank'
                                     )}
                                     className="flex flex-col items-center justify-center h-auto py-2 px-1 gap-1"
                                 >
                                     <ExternalLink className="w-4 h-4" />
                                     <span className="text-[9px] font-black uppercase tracking-tighter">
-                                        {(lesson.notForBlog || lesson.lessonType === 'custom-html') ? 'Share' : 'Public'}
+                                        {lesson.notForBlog ? 'Share' : 'Public'}
                                     </span>
                                 </Button>
                                 {(lesson.notForBlog || lesson.lessonType === 'custom-html') && (

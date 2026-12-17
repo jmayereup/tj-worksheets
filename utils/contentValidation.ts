@@ -26,7 +26,7 @@ export const validateContent = (content: string): ContentValidationResult => {
   }
 
   const firstChar = content.trim()[0];
-  
+
   if (firstChar === '{' || firstChar === '[') {
     try {
       JSON.parse(content.trim());
@@ -42,7 +42,7 @@ export const validateContent = (content: string): ContentValidationResult => {
       };
     }
   }
-  
+
   if (firstChar === '<') {
     const tagMatch = content.trim().match(/^<\s*([a-zA-Z][a-zA-Z0-9-]*)/);
     if (tagMatch) {
@@ -68,7 +68,7 @@ export const validateContent = (content: string): ContentValidationResult => {
       };
     }
   }
-  
+
   return {
     isValid: false,
     format: 'invalid',
@@ -81,32 +81,32 @@ export const validateFormState = (
   isPublicCreator: boolean
 ): FormValidationResult => {
   const errors: string[] = [];
-  
+
   if (!isPublicCreator && formState.selectedTags.length === 0) {
     errors.push(VALIDATION_MESSAGES.MISSING_TAGS);
   }
-  
+
   if (!formState.title.trim()) {
     errors.push('Title is required.');
   }
-  
+
   if (!formState.language.trim()) {
     errors.push('Language is required.');
   }
-  
+
   if (!formState.level.trim()) {
     errors.push('Level is required.');
   }
-  
+
   if (!formState.lessonType.trim()) {
     errors.push('Lesson type is required.');
   }
-  
+
   const contentValidation = validateContent(formState.jsonContent);
   if (!contentValidation.isValid) {
     errors.push(contentValidation.error || 'Invalid content format.');
   }
-  
+
   return {
     isValid: errors.length === 0,
     errors
