@@ -156,7 +156,12 @@ export class TJPocketBaseWorksheet extends HTMLElement {
           creatorId: rawData.creatorId,
           seo: rawData.seo,
           html: rawData.html || '',
-          teacherCode: rawData.teacherCode
+          teacherCode: rawData.teacherCode,
+          startCode: rawData.startCode,
+          passThreshold: rawData.passThreshold,
+          testMode: rawData.testMode,
+          submissionUrl: rawData.submissionUrl,
+          customConfig: rawData.customConfig
         };
       }
 

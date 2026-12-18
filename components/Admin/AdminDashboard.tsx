@@ -53,8 +53,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
     };
 
     const handleAddNew = (initialData?: any) => {
+        const cleanInitialData =
+            initialData &&
+            typeof initialData === 'object' &&
+            !('nativeEvent' in initialData) &&
+            !('preventDefault' in initialData)
+                ? initialData
+                : null;
         setEditingLessonId(null);
-        setEditorInitData(initialData || null);
+        setEditorInitData(cleanInitialData);
         setAdminView('add');
     };
 
@@ -147,7 +154,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
                     <>
                         <div className="flex justify-between items-center mb-6">
                             <h2 className="text-xl font-bold text-gray-800">All Worksheets</h2>
-                            <Button onClick={handleAddNew} className="items-center gap-2 px-6">
+                            <Button onClick={() => handleAddNew()} className="items-center gap-2 px-6">
                                 <Plus className="w-5 h-5" /> Add New Worksheet
                             </Button>
                         </div>

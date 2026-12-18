@@ -11,7 +11,7 @@ import { ReportCard } from '../UI/ReportCard';
 import { LessonMedia } from '../UI/LessonMedia';
 
 
-import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl } from '../../services/pocketbase';
+import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl, isValidSubmissionUrl } from '../../services/pocketbase';
 import { TextSizeProvider, useTextSize } from '../../context/TextSizeContext';
 import { StandaloneHtmlView } from './StandaloneHtmlView';
 
@@ -110,6 +110,20 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
     [lesson.id, resetKey]
   );
 
+  const isExternalWcType = ['lbl-reader', 'grammar-hearts', 'listening', 'speed-review', 'pronunciation', 'quiz-element', 'tj-test', 'test'].includes(effectiveLessonType);
+  const previewElementHtml = React.useMemo(() => {
+    if (!isExternalWcType) return '';
+    const config = getComponentConfig(effectiveLessonType);
+    if (!config) return '';
+    const effectiveSubUrl =
+      (isValidSubmissionUrl(submissionUrl) && submissionUrl.trim()) ||
+      (isValidSubmissionUrl(lesson.submissionUrl) && lesson.submissionUrl.trim()) ||
+      (isValidSubmissionUrl(lesson.customConfig?.submissionUrl) && lesson.customConfig.submissionUrl.trim()) ||
+      initialCachedSubmissionUrl;
+    const { elementHtml } = buildPreviewElementHtml(lesson, effectiveSubUrl, { requireSubmissionUrl: true });
+    return elementHtml;
+  }, [isExternalWcType, effectiveLessonType, lesson, submissionUrl, initialCachedSubmissionUrl]);
+
   // Dynamically load the CDN script on mount for external web components
   useEffect(() => {
     const componentConfig = getComponentConfig(effectiveLessonType);
@@ -138,7 +152,8 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
         // Skip the main worksheet wrapper tag itself to avoid infinite setting loop
         const tag = el.tagName.toLowerCase();
         if (el.tagName.includes('-') && tag !== 'tj-pocketbase-worksheet') {
-          if (tag === 'tj-test' || tag === 'tj-quiz-element') {
+          const isTjTestTag = ['tj-test', 'tj-progressive-test', 'progressive-test', 'test-element'].includes(tag);
+          if (isTjTestTag || tag === 'tj-quiz-element') {
             const isTest = true;
             const startCode = (lesson.startCode || lesson.customConfig?.startCode || (isTest ? '6767' : '')).trim();
             const teachCode = (teacherCode || lesson.teacherCode || (isTest ? '7676' : '6767')).trim();
@@ -162,7 +177,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
               el.removeAttribute('test-mode');
             }
 
-            if (tag === 'tj-test') {
+            if (isTjTestTag) {
               if (!el.hasAttribute('require-submission-url')) {
                 el.setAttribute('require-submission-url', '');
               }
@@ -180,7 +195,13 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
 
     const applySubmissionUrl = (subUrl: string) => {
       if (!containerRef.current) return;
-      const effectiveUrl = (submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl || subUrl || '').trim();
+      const effectiveUrl = (
+        (isValidSubmissionUrl(submissionUrl) && submissionUrl.trim()) ||
+        (isValidSubmissionUrl(lesson.submissionUrl) && lesson.submissionUrl.trim()) ||
+        (isValidSubmissionUrl(lesson.customConfig?.submissionUrl) && lesson.customConfig.submissionUrl.trim()) ||
+        (isValidSubmissionUrl(subUrl) && subUrl.trim()) ||
+        ''
+      );
       if (!effectiveUrl) return;
 
       const elements = containerRef.current.querySelectorAll('*');
@@ -198,9 +219,9 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
     applyBaseAttrs();
 
     let isCancelled = false;
-    const directUrl = submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl;
+    const directUrl = [submissionUrl, lesson.submissionUrl, lesson.customConfig?.submissionUrl].find(isValidSubmissionUrl);
     if (directUrl) {
-      applySubmissionUrl(directUrl);
+      applySubmissionUrl(directUrl.trim());
       return;
     }
 
@@ -379,13 +400,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
             isVideoLesson={lesson.isVideoLesson}
             title={displayTitle}
           />
-          {(() => {
-            const config = getComponentConfig(effectiveLessonType);
-            if (!config) return null;
-            const effectiveSubUrl = submissionUrl || lesson.submissionUrl || lesson.customConfig?.submissionUrl || initialCachedSubmissionUrl;
-            const { elementHtml } = buildPreviewElementHtml(lesson, effectiveSubUrl);
-            return <div dangerouslySetInnerHTML={{ __html: elementHtml }} />;
-          })()}
+          {previewElementHtml && <div dangerouslySetInnerHTML={{ __html: previewElementHtml }} />}
         </div>
       ) : effectiveLessonType === 'information-gap' ? (
         <InformationGapView 

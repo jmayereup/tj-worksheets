@@ -276,8 +276,12 @@ export const clearPreviewStorage = (): void => {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
-        // Never remove PocketBase auth tokens or core admin credentials
-        if (key.startsWith('pocketbase') || key.startsWith('pb_')) continue;
+        // Never remove PocketBase auth tokens, core admin credentials, or cached teacher submission URL
+        if (
+          key.startsWith('pocketbase') ||
+          key.startsWith('pb_') ||
+          key.startsWith('tj_teacher_submission_url_')
+        ) continue;
 
         if (
           key.startsWith('lesson-progress-') ||

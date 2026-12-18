@@ -11,10 +11,12 @@ import {
 } from '../utils/lessonEditorHelpers';
 import { VALIDATION_MESSAGES, getGeminiUrl } from '../config/lessonEditor';
 import { LessonObjectData, MediaState } from '../types/lessonEditor';
+import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl, isValidSubmissionUrl } from '../services/pocketbase';
 
 interface UseLessonActionsProps {
   lessonId: string | null;
   isPublicCreator: boolean;
+  submissionUrlTouched?: boolean;
   formState: any;
   jsonContent: string;
   media: MediaState;
@@ -27,6 +29,7 @@ interface UseLessonActionsProps {
 export const useLessonActions = ({
   lessonId,
   isPublicCreator,
+  submissionUrlTouched = false,
   formState,
   jsonContent,
   media,
@@ -76,8 +79,20 @@ export const useLessonActions = ({
         return;
       }
 
+      let effectiveFormState = formState;
+      if (!isPublicCreator && !submissionUrlTouched && !isValidSubmissionUrl(formState.submissionUrl)) {
+        const fallbackUrl = getCachedSubmissionUrl() || await fetchTeacherSubmissionUrl();
+        if (fallbackUrl) {
+          effectiveFormState = {
+            ...formState,
+            submissionUrl: fallbackUrl,
+            metadata: formState.metadata ? { ...formState.metadata, submissionUrl: fallbackUrl } : formState.metadata
+          };
+        }
+      }
+
       const lessonForCompile = buildLessonObject(
-        formState,
+        effectiveFormState,
         parsedResult.parsedContent,
         undefined,
         existingData
@@ -108,6 +123,7 @@ export const useLessonActions = ({
     }
   }, [
     isPublicCreator,
+    submissionUrlTouched,
     formState,
     jsonContent,
     media,
@@ -154,8 +170,20 @@ export const useLessonActions = ({
         return;
       }
 
+      let effectiveFormState = formState;
+      if (!isPublicCreator && !submissionUrlTouched && !isValidSubmissionUrl(formState.submissionUrl)) {
+        const fallbackUrl = getCachedSubmissionUrl();
+        if (fallbackUrl) {
+          effectiveFormState = {
+            ...formState,
+            submissionUrl: fallbackUrl,
+            metadata: formState.metadata ? { ...formState.metadata, submissionUrl: fallbackUrl } : formState.metadata
+          };
+        }
+      }
+
       const lessonForEmbed = buildLessonObject(
-        formState,
+        effectiveFormState,
         parsedResult.parsedContent,
         lessonId || undefined,
         existingData
@@ -171,7 +199,7 @@ export const useLessonActions = ({
     } catch (e: any) {
       onError(VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
     }
-  }, [jsonContent, formState, lessonId, existingData, onError]);
+  }, [jsonContent, formState, isPublicCreator, submissionUrlTouched, lessonId, existingData, onError]);
 
   const handleDownloadHTML = useCallback(() => {
     try {
@@ -181,8 +209,20 @@ export const useLessonActions = ({
         return;
       }
 
+      let effectiveFormState = formState;
+      if (!isPublicCreator && !submissionUrlTouched && !isValidSubmissionUrl(formState.submissionUrl)) {
+        const fallbackUrl = getCachedSubmissionUrl();
+        if (fallbackUrl) {
+          effectiveFormState = {
+            ...formState,
+            submissionUrl: fallbackUrl,
+            metadata: formState.metadata ? { ...formState.metadata, submissionUrl: fallbackUrl } : formState.metadata
+          };
+        }
+      }
+
       const lessonForHTML = buildLessonObject(
-        formState,
+        effectiveFormState,
         parsedResult.parsedContent,
         lessonId || undefined,
         existingData
@@ -220,7 +260,7 @@ export const useLessonActions = ({
     } catch (e: any) {
       onError(VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
     }
-  }, [jsonContent, formState, lessonId, existingData, onError]);
+  }, [jsonContent, formState, isPublicCreator, submissionUrlTouched, lessonId, existingData, onError]);
 
   const handlePasteFromClipboard = useCallback(async (onContentChange: (content: string) => void): Promise<string | null> => {
     try {

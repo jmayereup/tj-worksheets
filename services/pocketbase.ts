@@ -477,7 +477,7 @@ const SUBMISSION_URL_RETRY_DELAYS_MS = [0, 500, 1500, 3000];
 const cachedSubmissionUrls = new Map<string, string>();
 const submissionUrlPromises = new Map<string, Promise<string | null>>();
 
-const isValidSubmissionUrl = (url: unknown): url is string => {
+export const isValidSubmissionUrl = (url: unknown): url is string => {
   if (typeof url !== 'string') return false;
   const trimmed = url.trim();
   if (!trimmed) return false;

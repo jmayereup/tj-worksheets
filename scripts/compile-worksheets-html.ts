@@ -32,7 +32,7 @@ const getFileUrl = (record: any, filename: string) => {
   return '';
 };
 
-const compileHtmlForRecord = (record: any): string => {
+const compileHtmlForRecord = (record: any, defaultSubmissionUrl?: string): string => {
   const imageUrl = record.image ? getFileUrl(record, record.image) : undefined;
   const audioFileUrl = record.audioFile ? getFileUrl(record, record.audioFile) : undefined;
   
@@ -47,6 +47,9 @@ const compileHtmlForRecord = (record: any): string => {
     return val;
   };
 
+  const parsedConfig = parseJSON(record.customConfig);
+  const effectiveSubmissionUrl = record.submissionUrl || parsedConfig?.submissionUrl || defaultSubmissionUrl || '';
+
   const lessonForCompile = {
     id: record.id,
     title: record.title,
@@ -58,7 +61,8 @@ const compileHtmlForRecord = (record: any): string => {
     lessonType: record.lessonType,
     seo: record.seo,
     teacherCode: record.teacherCode,
-    customConfig: parseJSON(record.customConfig),
+    submissionUrl: effectiveSubmissionUrl || undefined,
+    customConfig: parsedConfig,
     content: normalizeContent(record.content),
     imageUrl,
     audioFileUrl,
@@ -66,7 +70,7 @@ const compileHtmlForRecord = (record: any): string => {
     updated: record.updated
   };
 
-  return compileLessonHtml(lessonForCompile, record.html || '');
+  return compileLessonHtml(lessonForCompile, record.html || '', effectiveSubmissionUrl || undefined);
 };
 
 async function authenticate() {
@@ -103,6 +107,16 @@ async function run() {
     await authenticate();
 
     try {
+        let defaultSubmissionUrl = '';
+        try {
+            const teacherInfo: any = await pb.collection('tj_components_teacher_info').getOne('sztxr8rn7a7uyun');
+            if (typeof teacherInfo?.url === 'string' && teacherInfo.url.trim()) {
+                defaultSubmissionUrl = teacherInfo.url.trim();
+            }
+        } catch (err: any) {
+            console.warn('Could not fetch default teacher submission URL:', err?.message || err);
+        }
+
         console.log('Fetching worksheets...');
         const records = await pb.collection('worksheets').getFullList({
             sort: '-created',
@@ -139,7 +153,7 @@ async function run() {
             const prefix = `[${i + 1}/${toProcess.length}]`;
             
             try {
-                const compiled = compileHtmlForRecord(record);
+                const compiled = compileHtmlForRecord(record, defaultSubmissionUrl);
                 
                 if (isDryRun) {
                     console.log(`${prefix} [DRY RUN] Compiled HTML for: ${record.title} (${record.id}) - length: ${compiled.length} chars`);

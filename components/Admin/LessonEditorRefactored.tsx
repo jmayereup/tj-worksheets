@@ -39,7 +39,7 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
   const [jsonContent, setJsonContent] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
 
-  const { formState, actions } = useLessonFormState(lesson, lessonId, initialData, isPublicCreator);
+  const { formState, actions, submissionUrlTouched } = useLessonFormState(lesson, lessonId, initialData, isPublicCreator);
   const { media, handleImageFileChange, handleAudioFileChange, handlePasteImageFromClipboard } = useFileHandlers();
   
   const { liveDetection, isContentValid, isJsonContent, autoSEO, autoTitle } = useContentParsing(
@@ -52,6 +52,7 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
   const lessonActions = useLessonActions({
     lessonId,
     isPublicCreator,
+    submissionUrlTouched,
     formState: {
       ...formState,
       ...formState.metadata,

@@ -1,6 +1,22 @@
 import { getComponentConfig } from './componentMapper';
 import { parseContent, CustomElementAttribute } from './contentFormat';
 
+const isValidSubmissionUrl = (url: unknown): url is string => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return false;
+  return !trimmed.includes('YOUR_GAS_URL') && !trimmed.includes('YOUR_SCRIPT_ID');
+};
+
+const pickFirstValidSubmissionUrl = (...candidates: unknown[]): string => {
+  for (const candidate of candidates) {
+    if (isValidSubmissionUrl(candidate)) {
+      return candidate.trim();
+    }
+  }
+  return '';
+};
+
 const escapeHtml = (str: string): string => {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -166,13 +182,12 @@ export const compileLessonHtml = (lesson: any, rawHtml: string, overrideSubmissi
   const passThreshold = lesson.passThreshold || lesson.customConfig?.passThreshold || (isTest ? '75%' : '');
   const testMode = Boolean(lesson.customConfig?.testMode ?? lesson.testMode);
 
-  const submissionUrl = (
-    overrideSubmissionUrl || 
-    lesson.submissionUrl || 
-    lesson.customConfig?.submissionUrl || 
-    (typeof process !== 'undefined' ? (process.env?.VITE_GAS_SUBMISSION_URL || process.env?.VITE_SUBMISSION_URL) : '') || 
-    ''
-  ).trim();
+  const submissionUrl = pickFirstValidSubmissionUrl(
+    overrideSubmissionUrl,
+    lesson.submissionUrl,
+    lesson.customConfig?.submissionUrl,
+    typeof process !== 'undefined' ? (process.env?.VITE_GAS_SUBMISSION_URL || process.env?.VITE_SUBMISSION_URL) : ''
+  );
 
   // 1. Build the interactive component HTML
   let elementHtml = '';
@@ -343,7 +358,8 @@ ${embedData}
  */
 export const buildPreviewElementHtml = (
   lesson: any,
-  overrideSubmissionUrl?: string
+  overrideSubmissionUrl?: string,
+  options?: { requireSubmissionUrl?: boolean }
 ): { elementHtml: string; contentMode: 'json' | 'html' | 'markdown' } => {
   const componentConfig = getComponentConfig(lesson.lessonType);
   if (!componentConfig) {
@@ -356,13 +372,12 @@ export const buildPreviewElementHtml = (
   const passThreshold = lesson.passThreshold || lesson.customConfig?.passThreshold || (isTest ? '75%' : '');
   const testMode = Boolean(lesson.customConfig?.testMode ?? lesson.testMode);
   const language = lesson.language || '';
-  const submissionUrl = (
-    overrideSubmissionUrl || 
-    lesson.submissionUrl || 
-    lesson.customConfig?.submissionUrl || 
-    (typeof process !== 'undefined' ? (process.env?.VITE_GAS_SUBMISSION_URL || process.env?.VITE_SUBMISSION_URL) : '') || 
-    ''
-  ).trim();
+  const submissionUrl = pickFirstValidSubmissionUrl(
+    overrideSubmissionUrl,
+    lesson.submissionUrl,
+    lesson.customConfig?.submissionUrl,
+    typeof process !== 'undefined' ? (process.env?.VITE_GAS_SUBMISSION_URL || process.env?.VITE_SUBMISSION_URL) : ''
+  );
 
   const autoAttrs: AutoAttrs[] = [];
   if (isTest) {
@@ -383,6 +398,9 @@ export const buildPreviewElementHtml = (
 
   if (submissionUrl) {
     autoAttrs.push({ name: 'submission-url', value: submissionUrl });
+  }
+  if (options?.requireSubmissionUrl && componentConfig.tag === 'tj-test') {
+    autoAttrs.push({ name: 'require-submission-url', value: '', boolean: true });
   }
   if (lesson.lessonType === 'lbl-reader') {
     autoAttrs.push({ name: 'lang-original', value: language });

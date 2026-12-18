@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LessonFormState, LessonFormActions, MediaState, MetadataState, UIState } from '../types/lessonEditor';
-import { fetchTeacherSubmissionUrl } from '../services/pocketbase';
+import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl, isValidSubmissionUrl } from '../services/pocketbase';
 
 const initialMediaState: MediaState = {
   imageFile: null,
@@ -46,12 +46,18 @@ export const useLessonFormState = (
   const [media, setMediaState] = useState<MediaState>(initialMediaState);
   const [metadata, setMetadataState] = useState<MetadataState>(initialMetadataState);
   const [ui, setUIState] = useState<UIState>(initialUIState);
+  const submissionUrlTouchedRef = useRef(false);
+  const [submissionUrlTouched, setSubmissionUrlTouched] = useState(false);
 
   const setMedia = (updates: Partial<MediaState>) => {
     setMediaState(prev => ({ ...prev, ...updates }));
   };
 
   const setMetadata = (updates: Partial<MetadataState>) => {
+    if ('submissionUrl' in updates) {
+      submissionUrlTouchedRef.current = true;
+      setSubmissionUrlTouched(true);
+    }
     setMetadataState(prev => ({ ...prev, ...updates }));
   };
 
@@ -83,8 +89,15 @@ export const useLessonFormState = (
 
   useEffect(() => {
     if (lesson) {
+      submissionUrlTouchedRef.current = false;
+      setSubmissionUrlTouched(false);
       const type = lesson.lessonType || 'worksheet';
       const isTest = isTestLessonType(type);
+      const existingSubUrl = (lesson.submissionUrl || lesson.customConfig?.submissionUrl || '').trim();
+      const defaultSubUrl = !isPublicCreator && !isValidSubmissionUrl(existingSubUrl)
+        ? (getCachedSubmissionUrl() || '')
+        : existingSubUrl;
+
       setTitle(lesson.title || '');
       setLanguage(lesson.language);
       setLevel(lesson.level);
@@ -94,13 +107,13 @@ export const useLessonFormState = (
       setNotForBlog(lesson.notForBlog || false);
       setLessonTypeState(type);
       
-      setMetadata({
+      setMetadataState({
         seo: lesson.seo || '',
         html: lesson.html || '',
         teacherCode: lesson.teacherCode || (isTest ? '7676' : '6767'),
         startCode: lesson.startCode || lesson.customConfig?.startCode || (isTest ? '6767' : ''),
         passThreshold: lesson.passThreshold || lesson.customConfig?.passThreshold || (isTest ? '75%' : ''),
-        submissionUrl: lesson.submissionUrl || lesson.customConfig?.submissionUrl || '',
+        submissionUrl: defaultSubUrl,
         customConfig: lesson.customConfig || {},
         testMode: (lesson.customConfig?.testMode) || false
       });
@@ -112,25 +125,32 @@ export const useLessonFormState = (
         audioPreviewUrl: null
       });
     }
-  }, [lesson]);
+  }, [lesson, isPublicCreator]);
 
   useEffect(() => {
     if (!lessonId) {
+      submissionUrlTouchedRef.current = false;
+      setSubmissionUrlTouched(false);
       if (initialData) {
         try {
           const type = initialData.lessonType || '';
           const isTest = isTestLessonType(type);
+          const initSubUrl = (initialData.submissionUrl || initialData.customConfig?.submissionUrl || '').trim();
+          const defaultSubUrl = !isPublicCreator && !isValidSubmissionUrl(initSubUrl)
+            ? (getCachedSubmissionUrl() || '')
+            : initSubUrl;
+
           setTitle(initialData.title || '');
           setLessonTypeState(type);
           setNotForBlog(initialData.notForBlog || false);
           
-          setMetadata({
+          setMetadataState({
             seo: initialData.seo || '',
             html: initialData.html || '',
             teacherCode: initialData.teacherCode || (isTest ? '7676' : '6767'),
             startCode: initialData.startCode || initialData.customConfig?.startCode || (isTest ? '6767' : ''),
             passThreshold: initialData.passThreshold || initialData.customConfig?.passThreshold || (isTest ? '75%' : ''),
-            submissionUrl: initialData.submissionUrl || initialData.customConfig?.submissionUrl || '',
+            submissionUrl: defaultSubUrl,
             customConfig: initialData.customConfig || {},
             testMode: (initialData.customConfig?.testMode) || false
           });
@@ -143,6 +163,7 @@ export const useLessonFormState = (
           console.error("Failed to parse init data in useLessonFormState", e);
         }
       } else {
+        const defaultSubUrl = !isPublicCreator ? (getCachedSubmissionUrl() || '') : '';
         setTitle('');
         setLessonTypeState('');
         setLanguage('');
@@ -151,21 +172,24 @@ export const useLessonFormState = (
         setVideoUrl('');
         setIsVideoLesson(false);
         setNotForBlog(false);
-        setMetadata(initialMetadataState);
+        setMetadataState({
+          ...initialMetadataState,
+          submissionUrl: defaultSubUrl
+        });
         setMedia(initialMediaState);
       }
     }
-  }, [lessonId, initialData]);
+  }, [lessonId, initialData, isPublicCreator]);
 
-  // For Admin ("Add New Worksheet" with no initial data), auto-populate the teacher's default GAS URL.
+  // For Admin (new worksheets or existing worksheets without a GAS URL), auto-populate the teacher's default GAS URL.
   // For Create tab (isPublicCreator=true), this is skipped so submissionUrl starts empty.
   useEffect(() => {
-    if (!isPublicCreator && !lessonId && !initialData) {
+    if (!isPublicCreator) {
       let cancelled = false;
       fetchTeacherSubmissionUrl().then(url => {
-        if (!cancelled && url) {
+        if (!cancelled && url && !submissionUrlTouchedRef.current) {
           setMetadataState(prev => {
-            if (!prev.submissionUrl) {
+            if (!isValidSubmissionUrl(prev.submissionUrl)) {
               return { ...prev, submissionUrl: url };
             }
             return prev;
@@ -174,9 +198,11 @@ export const useLessonFormState = (
       });
       return () => { cancelled = true; };
     }
-  }, [isPublicCreator, lessonId, initialData]);
+  }, [isPublicCreator, lessonId, lesson?.id, initialData]);
 
   const resetForm = () => {
+    submissionUrlTouchedRef.current = false;
+    setSubmissionUrlTouched(false);
     setTitle('');
     setLanguage('');
     setLevel('');
@@ -185,7 +211,10 @@ export const useLessonFormState = (
     setIsVideoLesson(false);
     setNotForBlog(false);
     setLessonTypeState('');
-    setMetadata(initialMetadataState);
+    setMetadataState({
+      ...initialMetadataState,
+      submissionUrl: !isPublicCreator ? (getCachedSubmissionUrl() || '') : ''
+    });
     setMedia(initialMediaState);
     setUI(initialUIState);
   };
@@ -221,6 +250,7 @@ export const useLessonFormState = (
   return {
     formState,
     actions,
-    resetForm
+    resetForm,
+    submissionUrlTouched
   };
 };
