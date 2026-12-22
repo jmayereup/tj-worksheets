@@ -18,6 +18,7 @@ interface Props {
   toggleTTS: (rate: number, overrideText?: string) => void;
   ttsState: { status: 'playing' | 'paused' | 'stopped', rate: number };
   lessonId: string;
+  hasClipAudio?: boolean;
 }
 
 const MAX_CONTINUES = 3;
@@ -34,7 +35,8 @@ export const FillInBlanks: React.FC<Props> = ({
   onComplete,
   toggleTTS,
   ttsState,
-  lessonId
+  lessonId,
+  hasClipAudio = false
 }) => {
   const [isChecked, setIsChecked] = useState(savedIsChecked);
   const [activeSpeechIdx, setActiveSpeechIdx] = useState<number | null>(null);
@@ -193,7 +195,7 @@ export const FillInBlanks: React.FC<Props> = ({
           return (
             <div key={originalIndex} className="leading-loose text-base text-gray-700 flex flex-wrap items-center">
               <div className="flex items-center mr-3">
-                {shouldShowAudioControls() && (
+                {(shouldShowAudioControls() || hasClipAudio) && (
                   <AudioControls
                     onSlowToggle={() => {
                       setActiveSpeechIdx(originalIndex);

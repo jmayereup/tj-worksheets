@@ -256,6 +256,9 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
           <JSONContentSection
             jsonContent={jsonContent}
             lessonType={formState.lessonType}
+            language={formState.language}
+            title={formState.title}
+            isPublicCreator={isPublicCreator}
             liveDetection={liveDetection}
             isContentValid={isContentValid}
             isJsonContent={isJsonContent}

@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getLangCode } from '../utils/textUtils';
 import { getVoicesForLang, getBestVoice } from '../utils/tts';
+import { lookupAudioUrl } from '../utils/ttsAudioMap';
 
 interface UseTTSProps {
   language: string;
   audioFileUrl?: string;
+  audioMap?: Record<string, string>;
   defaultAudioPreference?: 'recorded' | 'tts';
   onStartCallback?: () => void;
   defaultReadingText?: string;
@@ -13,6 +15,7 @@ interface UseTTSProps {
 export const useTTS = ({ 
   language, 
   audioFileUrl, 
+  audioMap,
   defaultAudioPreference = 'tts',
   onStartCallback,
   defaultReadingText
@@ -28,6 +31,8 @@ export const useTTS = ({
   );
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const clipAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsPendingTimerRef = useRef<number | null>(null);
   const userHasSelectedVoice = useRef(false);
   const activeContentRef = useRef<string | null>(null);
   const prevLanguageRef = useRef<string>(language);
@@ -85,9 +90,17 @@ export const useTTS = ({
           window.speechSynthesis.onvoiceschanged = null;
         }
       }
+      if (ttsPendingTimerRef.current !== null) {
+        clearTimeout(ttsPendingTimerRef.current);
+        ttsPendingTimerRef.current = null;
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
+      }
+      if (clipAudioRef.current) {
+        clipAudioRef.current.pause();
+        clipAudioRef.current = null;
       }
     };
   }, [language, selectedVoiceName]);
@@ -113,52 +126,128 @@ export const useTTS = ({
 
     // New start or changing rate/content
     activeContentRef.current = text;
-    synth.cancel();
+    if (ttsPendingTimerRef.current !== null) {
+      clearTimeout(ttsPendingTimerRef.current);
+      ttsPendingTimerRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
     }
+    if (clipAudioRef.current) {
+      clipAudioRef.current.pause();
+    }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    const langCode = getLangCode(overrideLang || language);
-    utterance.lang = langCode;
-    utterance.rate = rate;
+    try {
+      if (synth.paused) synth.resume();
+    } catch {
+      // Ignore resume errors
+    }
 
-    // Use selected voice ONLY if it matches the requested language prefix
-    // otherwise fall back to getBestVoice for the specific language
-    const voices = synth.getVoices();
-    let voiceToUse = null;
+    const startSpeaking = () => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      const langCode = getLangCode(overrideLang || language);
+      utterance.lang = langCode;
+      utterance.rate = rate;
 
-    if (selectedVoiceName) {
-      const selectedVoice = voices.find(v => v.name === selectedVoiceName);
-      if (selectedVoice) {
-        const requestedPrefix = langCode.split(/[-_]/)[0].toLowerCase();
-        const voicePrefix = selectedVoice.lang.split(/[-_]/)[0].toLowerCase();
-        if (requestedPrefix === voicePrefix) {
-          voiceToUse = selectedVoice;
+      const voices = synth.getVoices();
+      let voiceToUse = null;
+
+      if (selectedVoiceName) {
+        const selectedVoice = voices.find(v => v.name === selectedVoiceName);
+        if (selectedVoice) {
+          const requestedPrefix = langCode.split(/[-_]/)[0].toLowerCase();
+          const voicePrefix = selectedVoice.lang.split(/[-_]/)[0].toLowerCase();
+          if (requestedPrefix === voicePrefix) {
+            voiceToUse = selectedVoice;
+          }
         }
       }
-    }
 
-    if (!voiceToUse) {
-      voiceToUse = getBestVoice(langCode);
-    }
+      if (!voiceToUse) {
+        voiceToUse = getBestVoice(langCode);
+      }
 
-    if (voiceToUse) {
-      utterance.voice = voiceToUse;
-    }
+      if (voiceToUse) {
+        utterance.voice = voiceToUse;
+      }
 
-    utterance.onend = () => {
-      setTtsState(prev => ({ ...prev, status: 'stopped' }));
+      utterance.onend = () => {
+        setTtsState(prev => ({ ...prev, status: 'stopped' }));
+      };
+
+      synth.speak(utterance);
+      setTtsState({ status: 'playing', rate });
+
+      if (onStartCallback) onStartCallback();
     };
 
-    synth.speak(utterance);
-    setTtsState({ status: 'playing', rate });
-
-    if (onStartCallback) onStartCallback();
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      ttsPendingTimerRef.current = window.setTimeout(() => {
+        ttsPendingTimerRef.current = null;
+        startSpeaking();
+      }, 40);
+    } else {
+      startSpeaking();
+    }
   }, [language, selectedVoiceName, ttsState, onStartCallback]);
 
   const toggleTTS = useCallback((rate: number, overrideText?: string, overrideLang?: string, isPassage?: boolean) => {
-    // Use audio file if available and preferred, but ONLY if no override text is provided OR if it is explicitly a passage text
+    // 1. Check pre-generated per-item MP3 audioMap for activity clips
+    if (overrideText && !isPassage) {
+      const clipUrl = lookupAudioUrl(audioMap, overrideText);
+      if (clipUrl) {
+        if (!clipAudioRef.current) {
+          clipAudioRef.current = new Audio();
+          clipAudioRef.current.preload = 'auto';
+        }
+        const clipAudio = clipAudioRef.current;
+
+        if (ttsState.rate === rate && ttsState.status !== 'stopped' && activeContentRef.current === clipUrl) {
+          if (ttsState.status === 'playing') {
+            clipAudio.pause();
+            setTtsState(prev => ({ ...prev, status: 'paused' }));
+          } else {
+            clipAudio.play().catch(() => {});
+            setTtsState(prev => ({ ...prev, status: 'playing' }));
+          }
+          return;
+        }
+
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+        if (audioRef.current) audioRef.current.pause();
+        activeContentRef.current = clipUrl;
+
+        clipAudio.onended = () => {
+          setTtsState(prev => ({ ...prev, status: 'stopped' }));
+        };
+        clipAudio.onerror = () => {
+          playTTS(rate, overrideText, overrideLang);
+        };
+
+        if (clipAudio.src !== clipUrl) {
+          clipAudio.src = clipUrl;
+        }
+        clipAudio.currentTime = 0;
+        clipAudio.playbackRate = rate;
+
+        clipAudio.play()
+          .then(() => {
+            setTtsState({ status: 'playing', rate });
+          })
+          .catch((e) => {
+            if (e?.name === 'AbortError') return;
+            playTTS(rate, overrideText, overrideLang);
+          });
+
+        if (onStartCallback) onStartCallback();
+        return;
+      }
+    }
+
+    // 2. Use recorded passage audio file if available and preferred
     if (audioFileUrl && audioPreference === 'recorded' && (!overrideText || isPassage)) {
       if (!audioRef.current) {
         audioRef.current = new Audio(audioFileUrl);
@@ -209,7 +298,7 @@ export const useTTS = ({
     if (textToSpeak) {
         playTTS(rate, textToSpeak, overrideLang);
     }
-  }, [audioFileUrl, audioPreference, ttsState, onStartCallback, playTTS, defaultReadingText]);
+  }, [audioFileUrl, audioMap, audioPreference, ttsState, onStartCallback, playTTS, defaultReadingText]);
 
 
   const handleSetSelectedVoiceName = useCallback((name: string | null) => {
@@ -242,6 +331,7 @@ export const useTTS = ({
     setSelectedVoiceName: handleSetSelectedVoiceName,
     audioPreference,
     setAudioPreference: handleSetAudioPreference,
-    toggleTTS
+    toggleTTS,
+    hasClipAudio: Boolean(audioMap && Object.keys(audioMap).length > 0)
   };
 };

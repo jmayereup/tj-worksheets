@@ -42,6 +42,7 @@ interface WorksheetViewProps {
   audioPreference: 'recorded' | 'tts';
   setAudioPreference: (pref: 'recorded' | 'tts') => void;
   passageRef: React.RefObject<HTMLDivElement>;
+  hasClipAudio?: boolean;
 }
 
 export const WorksheetView: React.FC<WorksheetViewProps> = ({
@@ -69,6 +70,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   audioPreference,
   setAudioPreference,
   passageRef,
+  hasClipAudio = false,
 }) => {
   const standardContent = lesson.content;
   const displayTitle = lesson.title || standardContent.title;
@@ -254,6 +256,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               ttsState={ttsState}
               lessonId={lesson.id}
               limitToFive={false}
+              hasClipAudio={hasClipAudio}
             />
           </CollapsibleActivity>
         </section>
@@ -278,6 +281,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               toggleTTS={toggleTTS}
               ttsState={ttsState}
               lessonId={lesson.id}
+              hasClipAudio={hasClipAudio}
             />
           </CollapsibleActivity>
         </section>
@@ -302,6 +306,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               ttsState={ttsState}
               lessonId={lesson.id}
               showReferenceText={false}
+              hasClipAudio={hasClipAudio}
             />
           </CollapsibleActivity>
         </section>
@@ -325,6 +330,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               toggleTTS={toggleTTS}
               ttsState={ttsState}
               lessonId={lesson.id}
+              hasClipAudio={hasClipAudio}
             />
           </CollapsibleActivity>
         </section>

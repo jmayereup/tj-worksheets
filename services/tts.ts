@@ -488,6 +488,90 @@ export const previewTTSVoice = async (
   return data.previewUrl.startsWith('/') ? `${baseUrl}${data.previewUrl}` : data.previewUrl;
 };
 
+export interface BatchTTSItem {
+  id: string;
+  text: string;
+}
+
+export interface BatchTTSResultItem {
+  id: string;
+  text: string;
+  audioUrl: string | null;
+  cached: boolean;
+  error?: string;
+}
+
+export interface BatchTTSResponse {
+  success: boolean;
+  results: BatchTTSResultItem[];
+  r2Configured?: boolean;
+  stats?: {
+    total: number;
+    generated: number;
+    cached: number;
+    failed: number;
+    estimatedCost: string;
+  };
+  error?: string;
+}
+
+export const generateBatchTTSAudio = async (params: {
+  items: BatchTTSItem[];
+  modelId: string;
+  voice?: string;
+  language?: string;
+  instructions?: string;
+  forceRegenerate?: boolean;
+}): Promise<BatchTTSResponse> => {
+  const baseUrl = getBaseTjGenUrl();
+  const token = getAuthToken();
+
+  if (!token) {
+    throw new Error('You must be signed in as an administrator to generate TTS audio.');
+  }
+
+  const res = await fetch(`${baseUrl}/api/tts/vocab-batch`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      ...params,
+      pushToR2: true,
+    }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || `Server error during batch generation (${res.status})`);
+  }
+
+  const results: BatchTTSResultItem[] = Array.isArray(data.results)
+    ? data.results.map((item: BatchTTSResultItem) => ({
+        ...item,
+        audioUrl:
+          item.audioUrl && item.audioUrl.startsWith('/')
+            ? `${baseUrl}${item.audioUrl}`
+            : item.audioUrl,
+      }))
+    : [];
+
+  return {
+    ...data,
+    results,
+  };
+};
+
+export const estimateBatchTTSCost = (
+  models: Record<string, TTSModelMetadata>,
+  modelId: string,
+  texts: string[]
+): number => {
+  return texts.reduce((sum, text) => sum + estimateTTSCost(models, modelId, text), 0);
+};
+
 export const estimateTTSCost = (
   models: Record<string, TTSModelMetadata>,
   modelId: string,

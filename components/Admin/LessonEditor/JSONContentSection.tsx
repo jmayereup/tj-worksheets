@@ -1,15 +1,20 @@
 import React from 'react';
-import { FileJson, ShieldCheck, ClipboardPaste, Layout, Info, AlertCircle, Eye, Code, Globe, Save } from 'lucide-react';
+import { FileJson, ShieldCheck, ClipboardPaste, Layout, Info, AlertCircle, Mic } from 'lucide-react';
 import { Button } from '../../UI/Button';
 import { Modal } from '../../UI/Modal';
 import { JSONKeyValueEditor } from '../JSONKeyValueEditor';
+import { ActivityAudioGenModal } from '../ActivityAudioGenModal';
 import { DetectedContent } from '../../../utils/contentFormat';
-import { getFormatLabel, getFormatBadgeStyle, getFormatTooltip, getFormatDetail, createValidationMessage } from '../../../utils/contentValidation';
+import { getFormatLabel, getFormatBadgeStyle, getFormatTooltip, getFormatDetail } from '../../../utils/contentValidation';
+import { extractLessonAudioItems } from '../../../utils/ttsAudioMap';
 import { TEXTAREA_HEIGHT, getGeminiUrl } from '../../../config/lessonEditor';
 
 interface JSONContentSectionProps {
   jsonContent: string;
   lessonType: string;
+  language?: string;
+  title?: string;
+  isPublicCreator?: boolean;
   liveDetection: DetectedContent;
   isContentValid: boolean;
   isJsonContent: boolean;
@@ -26,6 +31,9 @@ interface JSONContentSectionProps {
 export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
   jsonContent,
   lessonType,
+  language = 'English',
+  title = 'Lesson',
+  isPublicCreator = false,
   liveDetection,
   isContentValid,
   isJsonContent,
@@ -39,6 +47,13 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
   onCheckFormat
 }) => {
   const [showLessonTypeModal, setShowLessonTypeModal] = React.useState(false);
+  const [showAudioModal, setShowAudioModal] = React.useState(false);
+  const [audioNotice, setAudioNotice] = React.useState<string | null>(null);
+
+  const audioExtraction = React.useMemo(
+    () => extractLessonAudioItems(jsonContent, lessonType, language),
+    [jsonContent, lessonType, language],
+  );
 
   const format = liveDetection.format;
   const badgeStyle = getFormatBadgeStyle(format);
@@ -72,6 +87,23 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
             <ShieldCheck className="w-4 h-4" /> Check Format
           </Button>
           
+          {!isPublicCreator && audioExtraction.supported && audioExtraction.totalCount > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAudioModal(true)}
+              className={`text-[10px] font-bold flex items-center gap-1.5 ${
+                audioExtraction.existingCount === audioExtraction.totalCount
+                  ? 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
+                  : 'border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100'
+              }`}
+              title="Generate pre-recorded MP3 audio for pronunciation and worksheet activities via tj-gen"
+            >
+              <Mic className="w-4 h-4" /> Activity MP3s ({audioExtraction.existingCount}/{audioExtraction.totalCount})
+            </Button>
+          )}
+
           {isJsonContent && lessonType !== 'quiz-element' && (
             <Button
               type="button"
@@ -129,6 +161,13 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
         }`}
         spellCheck={false}
       />
+
+      {audioNotice && (
+        <div className="my-2 p-3 bg-purple-50 border border-purple-200 rounded-xl flex items-start gap-2.5 text-purple-800">
+          <Mic className="w-4 h-4 shrink-0 mt-0.5 text-purple-600" />
+          <p className="text-xs font-bold">{audioNotice}</p>
+        </div>
+      )}
 
       {validationMessage && (
         <div
@@ -209,6 +248,18 @@ export const JSONContentSection: React.FC<JSONContentSectionProps> = ({
           </Button>
         </div>
       </Modal>
+      <ActivityAudioGenModal
+        isOpen={showAudioModal}
+        onClose={() => setShowAudioModal(false)}
+        title={title || 'Lesson'}
+        language={language}
+        lessonType={lessonType}
+        jsonContent={jsonContent}
+        onApplyContent={(updatedContent, summaryMsg) => {
+          onContentChange(updatedContent);
+          setAudioNotice(summaryMsg);
+        }}
+      />
     </div>
   );
 };

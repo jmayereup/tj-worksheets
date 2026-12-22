@@ -39,6 +39,7 @@ interface FocusedReaderViewProps {
   setIsVoiceModalOpen: (isOpen: boolean) => void;
   audioPreference: 'recorded' | 'tts';
   setAudioPreference: (pref: 'recorded' | 'tts') => void;
+  hasClipAudio?: boolean;
 }
 
 export const FocusedReaderView: React.FC<FocusedReaderViewProps> = ({
@@ -63,6 +64,7 @@ export const FocusedReaderView: React.FC<FocusedReaderViewProps> = ({
   setIsVoiceModalOpen,
   audioPreference,
   setAudioPreference,
+  hasClipAudio = false,
 }) => {
   const content = lesson.content;
   const [rawPartIndex, setCurrentPartIndex] = useState(answers.focusedReaderPage || 0);
@@ -239,6 +241,7 @@ export const FocusedReaderView: React.FC<FocusedReaderViewProps> = ({
                 }}
                 hasActivityToggle={true}
                 limitToFive={true}
+                hasClipAudio={hasClipAudio}
               />
             </CollapsibleActivity>
           </section>
@@ -272,6 +275,7 @@ export const FocusedReaderView: React.FC<FocusedReaderViewProps> = ({
                 title={`Page ${currentPart.part_number} Questions`}
                 showReferenceText={false}
                 savedIsCompleted={isComprehensionCompleted}
+                hasClipAudio={hasClipAudio}
                 onNextPage={() => {
                   if (currentPartIndex < content.parts.length - 1) {
                     handlePageChange(currentPartIndex + 1);

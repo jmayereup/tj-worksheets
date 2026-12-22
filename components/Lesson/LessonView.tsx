@@ -312,6 +312,16 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
   const activeReadingLanguage = answers.activeReadingLanguage || 'original';
   const effectiveLanguage = activeReadingLanguage === 'translation' ? translationLanguage : lesson.language;
 
+  const contentAudioMap = React.useMemo(() => {
+    if (isStandard || isFocused) {
+      const maybeMap = (lesson.content as any)?.audioMap;
+      return maybeMap && typeof maybeMap === 'object' && !Array.isArray(maybeMap)
+        ? (maybeMap as Record<string, string>)
+        : undefined;
+    }
+    return undefined;
+  }, [lesson.content, isStandard, isFocused]);
+
   // TTS Hook
   const {
     ttsState,
@@ -320,10 +330,12 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
     setSelectedVoiceName,
     audioPreference,
     setAudioPreference,
-    toggleTTS
+    toggleTTS,
+    hasClipAudio
   } = useTTS({
     language: effectiveLanguage,
     audioFileUrl: lesson.audioFileUrl,
+    audioMap: contentAudioMap,
     defaultAudioPreference: lesson.audioFileUrl ? 'recorded' : 'tts',
     defaultReadingText: isStandard ? (lesson.content as StandardLessonContent).readingText : (isFocused ? (lesson.content as FocusedReaderContent).parts[0].text : ''),
     onStartCallback: () => {}
@@ -451,6 +463,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
           setIsVoiceModalOpen={setIsVoiceModalOpen}
           audioPreference={audioPreference}
           setAudioPreference={setAudioPreference}
+          hasClipAudio={hasClipAudio}
         />
       ) : effectiveLessonType === 'word-blaster' ? (
         <WordBlasterView
@@ -511,6 +524,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
           audioPreference={audioPreference}
           setAudioPreference={setAudioPreference}
           passageRef={passageRef}
+          hasClipAudio={hasClipAudio}
         />
       )}
     </React.Suspense>

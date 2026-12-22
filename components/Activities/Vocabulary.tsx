@@ -19,6 +19,7 @@ interface Props {
   title?: string;
   hasActivityToggle?: boolean;
   limitToFive?: boolean;
+  hasClipAudio?: boolean;
 }
 
 const MAX_CONTINUES = 3;
@@ -33,7 +34,8 @@ export const Vocabulary: React.FC<Props> = ({
   lessonId,
   title = "Vocabulary Matching",
   hasActivityToggle = false,
-  limitToFive = false
+  limitToFive = false,
+  hasClipAudio = false
 }) => {
   const [mode, setMode] = useState<'matching' | 'list'>(hasActivityToggle ? 'list' : 'matching');
   const [isChecked, setIsChecked] = useState(savedIsChecked);
@@ -312,7 +314,7 @@ export const Vocabulary: React.FC<Props> = ({
                     className={`px-4 py-2 rounded-full border-2 font-bold transition-all duration-200 flex items-center gap-2 ${colorClass}`}
                   >
                     <span translate="no">{item.label}</span>
-                    {shouldShowAudioControls() && !isMatched && (
+                    {(shouldShowAudioControls() || hasClipAudio) && !isMatched && (
                       <Volume2
                         className="w-4 h-4 opacity-50 hover:opacity-100"
                         onClick={(e) => {
@@ -371,7 +373,7 @@ export const Vocabulary: React.FC<Props> = ({
                       <span className="text-xs font-bold text-gray-300 italic">Tap to assign word...</span>
                     )}
                   </div>
-                  {shouldShowAudioControls() && (
+                  {(shouldShowAudioControls() || hasClipAudio) && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

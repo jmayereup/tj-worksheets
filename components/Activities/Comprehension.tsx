@@ -20,6 +20,7 @@ interface Props {
   showReferenceText?: boolean;
   shuffleQuestions?: boolean;
   onNextPage?: () => void;
+  hasClipAudio?: boolean;
 }
 
 export const Comprehension: React.FC<Props> = ({
@@ -35,7 +36,8 @@ export const Comprehension: React.FC<Props> = ({
   title = "Reading Questions",
   showReferenceText = true,
   shuffleQuestions = true,
-  onNextPage
+  onNextPage,
+  hasClipAudio = false
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isChecked, setIsChecked] = useState(false);
@@ -178,7 +180,7 @@ export const Comprehension: React.FC<Props> = ({
               <p className="text-base md:text-lg font-black text-gray-900 flex-1 leading-tight tracking-tight selectable-text" translate="no">
                 {currentQuestion.text || currentQuestion.question}
               </p>
-              {shouldShowAudioControls() && (
+              {(shouldShowAudioControls() || hasClipAudio) && (
                 <AudioControls
                   onSlowToggle={() => toggleTTS(0.6, currentQuestion.text || currentQuestion.question)}
                   onListenToggle={() => toggleTTS(1.0, currentQuestion.text || currentQuestion.question)}

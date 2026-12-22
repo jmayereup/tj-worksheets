@@ -18,6 +18,7 @@ interface Props {
   ttsState: { status: 'playing' | 'paused' | 'stopped', rate: number };
   lessonId: string;
   defaultMode?: 'scramble' | 'dictation';
+  hasClipAudio?: boolean;
 }
 
 export const Scrambled: React.FC<Props> = ({
@@ -32,7 +33,8 @@ export const Scrambled: React.FC<Props> = ({
   toggleTTS,
   ttsState,
   lessonId,
-  defaultMode
+  defaultMode,
+  hasClipAudio = false
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [wordBank, setWordBank] = useState<{ id: number, text: string }[]>([]);
@@ -42,7 +44,7 @@ export const Scrambled: React.FC<Props> = ({
   const [isCompleted, setIsCompleted] = useState(false); // isCompleted is not saved via props
   const [activityMode, setActivityMode] = useState<'scramble' | 'dictation'>(() => {
     if (defaultMode) return defaultMode;
-    if (!shouldShowAudioControls()) return 'scramble';
+    if (!shouldShowAudioControls() && !hasClipAudio) return 'scramble';
     return (level === 'A1' || level === 'A2') ? 'scramble' : 'dictation';
   });
   const [activeSpeechIdx, setActiveSpeechIdx] = useState<number | null>(null);
@@ -189,7 +191,7 @@ export const Scrambled: React.FC<Props> = ({
           </div>
 
           <div className="flex justify-between gap-3">
-            {shouldShowAudioControls() && (
+            {(shouldShowAudioControls() || hasClipAudio) && (
               <>
                 <div className="flex bg-gray-100 p-1 rounded-lg">
                   <button

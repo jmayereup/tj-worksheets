@@ -122,6 +122,7 @@ export interface FocusedReaderContent {
   };
   criticalThinking?: CriticalThinkingActivity;
   references?: Record<string, string>;
+  audioMap?: Record<string, string>;
 }
 
 export interface StandardLessonContent {
@@ -137,6 +138,7 @@ export interface StandardLessonContent {
     criticalThinking?: CriticalThinkingActivity;
   };
   references?: Record<string, string>;
+  audioMap?: Record<string, string>;
 }
 
 export interface ChapterQuizOption {
@@ -226,7 +228,10 @@ export interface SpeedReviewContent {
 
 export interface PronunciationContent {
   title: string;
-  phrases: string[];
+  phrases?: string[];
+  language?: string;
+  activities?: any[];
+  audioMap?: Record<string, string>;
 }
 
 export type LessonContent =
