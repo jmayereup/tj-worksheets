@@ -7,6 +7,7 @@ import { extractVocabularyFromLessons } from '../../utils/vocabularyExtractor';
 import { LANGUAGE_OPTIONS, LESSON_TYPE_OPTIONS, formatLessonType } from '../../types';
 import { isExternalWebComponent } from '../../utils/componentMapper';
 import { buildShareLessonUrl } from '../../utils/lessonEditorHelpers';
+import { getDefaultLessonPlaceholder } from '../../utils/lessonPlaceholders';
 
 interface LessonListProps {
     onEdit: (id: string) => void;
@@ -299,19 +300,39 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                 </td>
                                 <td className="px-6 py-5">
                                     <div className="flex items-center gap-4">
-                                        <div 
-                                            className="w-16 h-10 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
-                                            onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
-                                            title="Open in library view"
-                                        >
-                                            {lesson.imageUrl ? (
-                                                <img src={lesson.imageUrl} alt="" className="w-full h-full object-cover" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                                    <RefreshCw className="w-4 h-4 opacity-20" />
+                                        {(() => {
+                                            const hasCustomImage = Boolean(lesson.image);
+                                            const defaultPlaceholder = !hasCustomImage ? getDefaultLessonPlaceholder(lesson.lessonType) : null;
+                                            const thumbnailUrl = hasCustomImage
+                                                ? lesson.imageUrl
+                                                : (defaultPlaceholder?.src || lesson.imageUrl);
+                                            const isUsingDefaultPlaceholder = !hasCustomImage && Boolean(defaultPlaceholder);
+
+                                            return (
+                                                <div
+                                                    className="relative w-16 h-10 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                                                    onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
+                                                    title={
+                                                        isUsingDefaultPlaceholder
+                                                            ? `Using default ${defaultPlaceholder!.label} image — click to open in library view`
+                                                            : 'Open in library view'
+                                                    }
+                                                >
+                                                    {thumbnailUrl ? (
+                                                        <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                                            <RefreshCw className="w-4 h-4 opacity-20" />
+                                                        </div>
+                                                    )}
+                                                    {isUsingDefaultPlaceholder && (
+                                                        <span className="absolute bottom-0.5 left-0.5 bg-black/65 text-white text-[8px] font-bold uppercase tracking-wider px-1 rounded leading-tight">
+                                                            Default
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
+                                            );
+                                        })()}
                                         <div>
                                             <div 
                                                 className="font-extrabold text-gray-900 group-hover:text-green-700 cursor-pointer hover:underline transition-colors line-clamp-1"
@@ -440,19 +461,39 @@ export const LessonList: React.FC<LessonListProps> = ({ onEdit, onPreview, onAdd
                                         )}
                                     </button>
                                 )}
-                                <div 
-                                    className="w-20 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 shadow-sm cursor-pointer hover:opacity-80 transition-opacity"
-                                    onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
-                                    title="Open in library view"
-                                >
-                                    {lesson.imageUrl ? (
-                                        <img src={lesson.imageUrl} alt="" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                            <RefreshCw className="w-5 h-5 opacity-20" />
+                                {(() => {
+                                    const hasCustomImage = Boolean(lesson.image);
+                                    const defaultPlaceholder = !hasCustomImage ? getDefaultLessonPlaceholder(lesson.lessonType) : null;
+                                    const thumbnailUrl = hasCustomImage
+                                        ? lesson.imageUrl
+                                        : (defaultPlaceholder?.src || lesson.imageUrl);
+                                    const isUsingDefaultPlaceholder = !hasCustomImage && Boolean(defaultPlaceholder);
+
+                                    return (
+                                        <div
+                                            className="relative w-20 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 shadow-sm cursor-pointer hover:opacity-80 transition-opacity"
+                                            onClick={() => window.open(`/?lesson=${lesson.id}`, '_blank')}
+                                            title={
+                                                isUsingDefaultPlaceholder
+                                                    ? `Using default ${defaultPlaceholder!.label} image — click to open in library view`
+                                                    : 'Open in library view'
+                                            }
+                                        >
+                                            {thumbnailUrl ? (
+                                                <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                                    <RefreshCw className="w-5 h-5 opacity-20" />
+                                                </div>
+                                            )}
+                                            {isUsingDefaultPlaceholder && (
+                                                <span className="absolute bottom-0.5 left-0.5 bg-black/65 text-white text-[8px] font-bold uppercase tracking-wider px-1 rounded leading-tight">
+                                                    Default
+                                                </span>
+                                            )}
                                         </div>
-                                    )}
-                                </div>
+                                    );
+                                })()}
                                 <div className="min-w-0 flex-1">
                                     <div 
                                         className="font-extrabold text-gray-900 leading-snug line-clamp-2 cursor-pointer hover:text-green-700 hover:underline transition-colors"

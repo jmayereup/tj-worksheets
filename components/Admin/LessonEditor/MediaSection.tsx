@@ -2,6 +2,7 @@ import React from 'react';
 import { Video, ImageIcon, Music, ClipboardPaste, Info, EyeOff, Send } from 'lucide-react';
 import { Button } from '../../UI/Button';
 import { MediaState } from '../../../types/lessonEditor';
+import { getDefaultLessonPlaceholder } from '../../../utils/lessonPlaceholders';
 
 interface MediaSectionProps {
   videoUrl: string;
@@ -15,6 +16,7 @@ interface MediaSectionProps {
   notForBlog?: boolean;
   isPublicCreator: boolean;
   media: MediaState;
+  existingImageUrl?: string;
   existingAudioFile?: string;
   existingAudioFileUrl?: string;
   onVideoUrlChange: (url: string) => void;
@@ -43,6 +45,7 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
   notForBlog = false,
   isPublicCreator,
   media,
+  existingImageUrl,
   existingAudioFile,
   existingAudioFileUrl,
   onVideoUrlChange,
@@ -60,6 +63,10 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
 }) => {
   const isTest = ['quiz-element', 'tj-test', 'test'].includes(lessonType);
   const isCustomHtml = lessonType === 'custom-html';
+  const defaultPlaceholder = getDefaultLessonPlaceholder(lessonType);
+  const customImagePreview = media.imagePreview || existingImageUrl || null;
+  const displayedImageSrc = customImagePreview || defaultPlaceholder?.src || null;
+  const isShowingDefaultPlaceholder = !customImagePreview && Boolean(defaultPlaceholder);
 
   return (
     <div className="space-y-6">
@@ -209,9 +216,35 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
           <div>
             <label className="block text-sm font-black text-gray-700 mb-2 ml-1 uppercase tracking-wider">Worksheet Image</label>
             <div className="flex flex-col gap-3">
-              {media.imagePreview && (
-                <div className="w-full aspect-video rounded-xl bg-gray-100 overflow-hidden border border-gray-200">
-                  <img src={media.imagePreview} alt="Preview" className="w-full h-full object-contain" />
+              {displayedImageSrc && (
+                <div className="relative w-full aspect-video rounded-xl bg-gray-100 overflow-hidden border border-gray-200">
+                  <img
+                    src={displayedImageSrc}
+                    alt={isShowingDefaultPlaceholder ? `Default ${defaultPlaceholder!.label} placeholder` : 'Preview'}
+                    className="w-full h-full object-contain"
+                  />
+                  {isShowingDefaultPlaceholder && (
+                    <span className="absolute top-2 left-2 px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
+                      Default Image
+                    </span>
+                  )}
+                  {media.imageFile && (
+                    <button
+                      type="button"
+                      onClick={() => onImageFileChange(null)}
+                      className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/85 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm transition-colors cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              )}
+              {isShowingDefaultPlaceholder && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-xs font-medium flex items-start gap-2">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                  <span>
+                    This default image is used automatically on the blog for <strong>{defaultPlaceholder!.label}</strong> lessons. No need to upload unless you want a custom image.
+                  </span>
                 </div>
               )}
               <div className="relative">
@@ -228,7 +261,15 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border-2 border-dashed border-gray-300 rounded-xl hover:border-green-500 hover:bg-green-50 cursor-pointer transition-all text-gray-600 font-bold text-sm"
                   >
                     <ImageIcon className="w-4 h-4" />
-                    <span className="truncate">{media.imageFile ? media.imageFile.name : 'Upload Image (JPG/PNG)'}</span>
+                    <span className="truncate">
+                      {media.imageFile
+                        ? media.imageFile.name
+                        : existingImageUrl
+                          ? 'Replace Image (JPG/PNG)'
+                          : isShowingDefaultPlaceholder
+                            ? 'Upload Custom Image (Optional)'
+                            : 'Upload Image (JPG/PNG)'}
+                    </span>
                   </label>
                   <Button
                     type="button"

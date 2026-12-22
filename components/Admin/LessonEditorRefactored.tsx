@@ -211,6 +211,7 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
             notForBlog={formState.notForBlog}
             isPublicCreator={isPublicCreator}
             media={media}
+            existingImageUrl={lesson?.imageUrl}
             existingAudioFile={lesson?.audioFile}
             existingAudioFileUrl={lesson?.audioFileUrl}
             onVideoUrlChange={actions.setVideoUrl}
