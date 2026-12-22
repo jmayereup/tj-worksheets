@@ -10,6 +10,7 @@ import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { LessonEditor } from './components/Admin/LessonEditorRefactored';
 import { WebComponentPreview } from './components/Lesson/WebComponentPreview';
 import { clearPreviewStorage, buildShareLessonUrl } from './utils/lessonEditorHelpers';
+import { getDefaultLessonPlaceholder } from './utils/lessonPlaceholders';
 import { SearchableSelect } from './components/UI/SearchableSelect';
 import { LoginForm } from './components/Admin/LoginForm';
 import { isAuthenticated, isAdmin, requireAdmin, logout, getCurrentUser, fetchTeacherSubmissionUrl } from './services/pocketbase';
@@ -481,7 +482,15 @@ const App: React.FC = () => {
                                     </div>
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-                                        {filteredLessons.map(l => (
+                                        {filteredLessons.map(l => {
+                                            const hasCustomImage = Boolean(l.image);
+                                            const defaultPlaceholder = !hasCustomImage ? getDefaultLessonPlaceholder(l.lessonType) : null;
+                                            const cardImageUrl = hasCustomImage
+                                                ? l.imageUrl
+                                                : (defaultPlaceholder?.src || l.imageUrl);
+                                            const isUsingDefaultPlaceholder = !hasCustomImage && Boolean(defaultPlaceholder);
+
+                                            return (
                                             <div
                                                 key={l.id}
                                                 onClick={() => handleSelectLesson(l.id)}
@@ -489,16 +498,22 @@ const App: React.FC = () => {
                                             >
                                                 {/* Image Header */}
                                                 <div className="aspect-video w-full shrink-0 bg-gray-100 flex items-center justify-center overflow-hidden relative rounded-t-2xl">
-                                                    {l.imageUrl ? (
+                                                    {cardImageUrl ? (
                                                         <img
-                                                            src={l.imageUrl}
+                                                            src={cardImageUrl}
                                                             alt={l.title}
-                                                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-t-2xl"
+                                                            className={`w-full h-full ${isUsingDefaultPlaceholder ? 'object-cover object-top' : 'object-contain'} group-hover:scale-105 transition-transform duration-500 rounded-t-2xl`}
                                                         />
                                                     ) : (
                                                         <div className="p-12 opacity-40">
                                                             {getIconForTag(l.tags)}
                                                         </div>
+                                                    )}
+
+                                                    {isUsingDefaultPlaceholder && (
+                                                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
+                                                            Default
+                                                        </span>
                                                     )}
 
                                                     {/* Date overlay */}
@@ -544,7 +559,8 @@ const App: React.FC = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
