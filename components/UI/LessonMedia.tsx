@@ -1,4 +1,5 @@
 import React from 'react';
+import { getYouTubeEmbedUrl } from '../../utils/youtube';
 
 interface LessonMediaProps {
   videoUrl?: string;
@@ -21,7 +22,8 @@ export const LessonMedia: React.FC<LessonMediaProps> = ({
         <div className="relative pt-[56.25%] rounded-2xl overflow-hidden bg-black shadow-lg border border-green-100 animate-fade-in group">
           <iframe
             className="absolute top-0 left-0 w-full h-full"
-            src={videoUrl.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
+            src={getYouTubeEmbedUrl(videoUrl)}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
             title="Lesson video"
           />

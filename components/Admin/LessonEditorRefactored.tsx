@@ -24,6 +24,8 @@ interface LessonEditorProps {
   onSave: (savedRecord?: any) => void;
   onCancel: () => void;
   onPreview: (lesson: any) => void;
+  onOpenTTSStudio?: () => void;
+  attachedAudioUrl?: { url: string; nonce: number } | null;
 }
 
 export const LessonEditor: React.FC<LessonEditorProps> = ({ 
@@ -32,15 +34,48 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
   isPublicCreator = false, 
   onSave, 
   onCancel, 
-  onPreview 
+  onPreview,
+  onOpenTTSStudio,
+  attachedAudioUrl
 }) => {
   const { data: lesson, isLoading: fetching } = useLesson(lessonId);
   
   const [jsonContent, setJsonContent] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
+  const [removeExistingAudio, setRemoveExistingAudio] = React.useState(false);
+  const lastAppliedNonceRef = React.useRef<number | null>(null);
 
   const { formState, actions, submissionUrlTouched } = useLessonFormState(lesson, lessonId, initialData, isPublicCreator);
   const { media, handleImageFileChange, handleAudioFileChange, handlePasteImageFromClipboard } = useFileHandlers();
+
+  React.useEffect(() => {
+    setRemoveExistingAudio(false);
+  }, [lessonId, lesson?.id]);
+
+  React.useEffect(() => {
+    if (attachedAudioUrl?.url && attachedAudioUrl.nonce !== lastAppliedNonceRef.current) {
+      lastAppliedNonceRef.current = attachedAudioUrl.nonce;
+      actions.setAudioUrl(attachedAudioUrl.url);
+      handleAudioFileChange(null);
+      setRemoveExistingAudio(false);
+      setError(null);
+    }
+  }, [attachedAudioUrl]);
+
+  const handleAudioUrlChange = (url: string) => {
+    actions.setAudioUrl(url);
+    if (url.trim()) {
+      handleAudioFileChange(null);
+    }
+  };
+
+  const handleAudioFileSelect = (file: File | null) => {
+    handleAudioFileChange(file, setError);
+    if (file) {
+      actions.setAudioUrl('');
+      setRemoveExistingAudio(false);
+    }
+  };
   
   const { liveDetection, isContentValid, isJsonContent, autoSEO, autoTitle } = useContentParsing(
     jsonContent,
@@ -53,6 +88,7 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
     lessonId,
     isPublicCreator,
     submissionUrlTouched,
+    removeExistingAudio,
     formState: {
       ...formState,
       ...formState.metadata,
@@ -201,6 +237,7 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
 
           <MediaSection
             videoUrl={formState.videoUrl}
+            audioUrl={formState.audioUrl}
             teacherCode={formState.metadata.teacherCode}
             startCode={formState.metadata.startCode}
             passThreshold={formState.metadata.passThreshold}
@@ -214,7 +251,9 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
             existingImageUrl={lesson?.imageUrl}
             existingAudioFile={lesson?.audioFile}
             existingAudioFileUrl={lesson?.audioFileUrl}
+            removeExistingAudio={removeExistingAudio}
             onVideoUrlChange={actions.setVideoUrl}
+            onAudioUrlChange={handleAudioUrlChange}
             onTeacherCodeChange={(code) => actions.setMetadata({ teacherCode: code })}
             onStartCodeChange={(code) => actions.setMetadata({ startCode: code })}
             onPassThresholdChange={(threshold) => actions.setMetadata({ passThreshold: threshold })}
@@ -223,9 +262,11 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
             onIsVideoLessonChange={actions.setIsVideoLesson}
             onNotForBlogChange={actions.setNotForBlog}
             onImageFileChange={handleImageFileChange}
-            onAudioFileChange={handleAudioFileChange}
+            onAudioFileChange={handleAudioFileSelect}
             onPasteImageFromClipboard={handlePasteImageFromClipboard}
             onRemoveNewAudio={() => handleAudioFileChange(null)}
+            onRemoveExistingAudio={() => setRemoveExistingAudio(true)}
+            onOpenTTSStudio={onOpenTTSStudio}
           />
         </div>
 

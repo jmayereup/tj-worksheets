@@ -28,17 +28,19 @@ import {
   CheckCircle2,
   AlertTriangle,
   Zap,
+  Paperclip,
 } from 'lucide-react';
 
 interface TTSGeneratorProps {
   onBack: () => void;
   onAudioGenerated?: (r2Url: string | null, localUrl: string) => void;
+  onAttachAudioUrl?: (url: string) => void;
   isModal?: boolean;
 }
 
 const STORAGE_KEY = 'tts_history';
 
-export const TTSGenerator: React.FC<TTSGeneratorProps> = ({ onBack, onAudioGenerated, isModal = false }) => {
+export const TTSGenerator: React.FC<TTSGeneratorProps> = ({ onBack, onAudioGenerated, onAttachAudioUrl, isModal = false }) => {
   const [models, setModels] = useState<Record<string, TTSModelMetadata>>(FALLBACK_MODELS);
   const [selectedModelId, setSelectedModelId] = useState<string>('hexgrad/kokoro-82m');
   const [text, setText] = useState<string>('');
@@ -794,6 +796,15 @@ export const TTSGenerator: React.FC<TTSGeneratorProps> = ({ onBack, onAudioGener
                           {copiedR2 ? 'Copied' : 'Copy'}
                         </Button>
                       </div>
+                      {onAttachAudioUrl && (
+                        <Button
+                          type="button"
+                          onClick={() => onAttachAudioUrl(resolveAudioUrl(lastResult.r2Url))}
+                          className="w-full justify-center items-center gap-1.5 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl"
+                        >
+                          <Paperclip className="w-3.5 h-3.5" /> Attach to Worksheet
+                        </Button>
+                      )}
                     </div>
                   ) : null}
 
@@ -889,14 +900,26 @@ export const TTSGenerator: React.FC<TTSGeneratorProps> = ({ onBack, onAudioGener
                           <Download className="w-3.5 h-3.5" />
                         </a>
                         {item.r2Url && (
-                          <button
-                            type="button"
-                            onClick={() => handleCopyR2(resolveAudioUrl(item.r2Url))}
-                            title="Copy R2 URL"
-                            className="p-1.5 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            {onAttachAudioUrl && (
+                              <button
+                                type="button"
+                                onClick={() => onAttachAudioUrl(resolveAudioUrl(item.r2Url))}
+                                title="Attach R2 URL to Worksheet"
+                                className="p-1.5 text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition"
+                              >
+                                <Paperclip className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleCopyR2(resolveAudioUrl(item.r2Url))}
+                              title="Copy R2 URL"
+                              className="p-1.5 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>

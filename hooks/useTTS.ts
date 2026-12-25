@@ -36,6 +36,22 @@ export const useTTS = ({
   const userHasSelectedVoice = useRef(false);
   const activeContentRef = useRef<string | null>(null);
   const prevLanguageRef = useRef<string>(language);
+  const prevAudioFileUrlRef = useRef<string | undefined>(audioFileUrl);
+
+  useEffect(() => {
+    if (prevAudioFileUrlRef.current !== audioFileUrl) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (!audioFileUrl && audioPreference === 'recorded') {
+        setAudioPreference('tts');
+      } else if (audioFileUrl && !prevAudioFileUrlRef.current) {
+        setAudioPreference(defaultAudioPreference || 'recorded');
+      }
+      prevAudioFileUrlRef.current = audioFileUrl;
+    }
+  }, [audioFileUrl, audioPreference, defaultAudioPreference]);
 
   // Initialize and update voices
   useEffect(() => {
@@ -257,6 +273,9 @@ export const useTTS = ({
       }
 
       const audio = audioRef.current;
+      if (audio.src !== audioFileUrl) {
+        audio.src = audioFileUrl;
+      }
 
       // If clicking the active button (same source and same rate)
       if (ttsState.rate === rate && ttsState.status !== 'stopped' && activeContentRef.current === audioFileUrl) {

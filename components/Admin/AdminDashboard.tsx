@@ -26,6 +26,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
     const [savedShareUrl, setSavedShareUrl] = useState<string | null>(null);
     const [shareCopied, setShareCopied] = useState(false);
     const [showTTSModal, setShowTTSModal] = useState(false);
+    const [attachedAudioUrl, setAttachedAudioUrl] = useState<{ url: string; nonce: number } | null>(null);
 
     const handleLoginSuccess = () => {
         setIsLoggedIn(true);
@@ -49,6 +50,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
     const handleEditLesson = (id: string) => {
         setEditingLessonId(id);
         setEditorInitData(null);
+        setAttachedAudioUrl(null);
         setAdminView('edit');
     };
 
@@ -62,12 +64,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
                 : null;
         setEditingLessonId(null);
         setEditorInitData(cleanInitialData);
+        setAttachedAudioUrl(null);
         setAdminView('add');
     };
 
     const handleBackToList = () => {
         setEditingLessonId(null);
         setEditorInitData(null);
+        setAttachedAudioUrl(null);
         setAdminView('list');
     };
 
@@ -169,6 +173,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
                         onSave={handleSaveLesson} 
                         onCancel={handleBackToList} 
                         onPreview={onPreview}
+                        onOpenTTSStudio={() => setShowTTSModal(true)}
+                        attachedAudioUrl={attachedAudioUrl}
                     />
                 )}
             </main>
@@ -176,6 +182,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack, onPrevie
             <TTSStudioModal
                 isOpen={showTTSModal}
                 onClose={() => setShowTTSModal(false)}
+                onAttachAudioUrl={
+                    adminView === 'add' || adminView === 'edit'
+                        ? (url) => {
+                              setAttachedAudioUrl({ url, nonce: Date.now() });
+                              setShowTTSModal(false);
+                          }
+                        : undefined
+                }
             />
 
             <Modal

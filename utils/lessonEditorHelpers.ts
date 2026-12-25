@@ -73,7 +73,13 @@ export const buildLessonObject = (
   formState: any,
   content: any,
   idOverride?: string,
-  existingData?: any
+  existingData?: any,
+  mediaOverrides?: {
+    imagePreview?: string | null;
+    audioFile?: File | null;
+    audioPreviewUrl?: string | null;
+    removeExistingAudio?: boolean;
+  }
 ): LessonObjectData => {
   const metadata = formState.metadata || {};
   const isTest = ['tj-test', 'test', 'quiz-element'].includes(formState.lessonType);
@@ -82,6 +88,8 @@ export const buildLessonObject = (
   const effectivePassThreshold = metadata.passThreshold || formState.passThreshold || (isTest ? '75%' : '');
   const effectiveTestMode = Boolean(metadata.testMode ?? formState.testMode);
   const effectiveSubmissionUrl = (metadata.submissionUrl ?? formState.submissionUrl ?? existingData?.submissionUrl ?? '').trim();
+  const hasNewAudioFile = Boolean(mediaOverrides?.audioFile);
+  const effectiveAudioUrl = hasNewAudioFile ? '' : (formState.audioUrl || '').trim();
 
   let updatedContent = content;
   if (content && typeof content === 'object' && !Array.isArray(content)) {
@@ -104,13 +112,32 @@ export const buildLessonObject = (
     }
   }
 
-  const customConfig = {
+  const customConfig: Record<string, any> = {
     ...(metadata.customConfig || formState.customConfig || existingData?.customConfig || {}),
     testMode: effectiveTestMode,
     ...(effectiveStartCode ? { startCode: effectiveStartCode } : {}),
     ...(effectivePassThreshold ? { passThreshold: effectivePassThreshold } : {}),
     ...(effectiveSubmissionUrl ? { submissionUrl: effectiveSubmissionUrl } : {})
   };
+
+  if (effectiveAudioUrl) {
+    customConfig.audioUrl = effectiveAudioUrl;
+  } else {
+    delete customConfig.audioUrl;
+  }
+
+  let resolvedAudioFileUrl: string | undefined;
+  if (mediaOverrides?.audioPreviewUrl) {
+    resolvedAudioFileUrl = mediaOverrides.audioPreviewUrl;
+  } else if (effectiveAudioUrl) {
+    resolvedAudioFileUrl = effectiveAudioUrl;
+  } else if (mediaOverrides?.removeExistingAudio) {
+    resolvedAudioFileUrl = undefined;
+  } else if (existingData?.audioFile) {
+    resolvedAudioFileUrl = existingData?.audioFileUrl;
+  } else {
+    resolvedAudioFileUrl = undefined;
+  }
 
   return {
     id: idOverride || undefined,
@@ -119,6 +146,7 @@ export const buildLessonObject = (
     level: formState.level || '',
     tags: formState.selectedTags || formState.tags || [],
     videoUrl: formState.videoUrl || '',
+    audioUrl: effectiveAudioUrl,
     isVideoLesson: Boolean(formState.isVideoLesson),
     notForBlog: Boolean(formState.notForBlog),
     lessonType: formState.lessonType || 'worksheet',
@@ -130,8 +158,8 @@ export const buildLessonObject = (
     submissionUrl: effectiveSubmissionUrl,
     customConfig,
     content: updatedContent,
-    imageUrl: formState.imagePreview || existingData?.imageUrl,
-    audioFileUrl: existingData?.audioFileUrl,
+    imageUrl: mediaOverrides?.imagePreview || formState.imagePreview || existingData?.imageUrl,
+    audioFileUrl: resolvedAudioFileUrl,
     created: existingData?.created || new Date().toISOString(),
     updated: new Date().toISOString()
   };
@@ -141,7 +169,8 @@ export const generateFormData = (
   lesson: LessonObjectData,
   htmlCompiled: string,
   imageFile?: File | null,
-  audioFile?: File | null
+  audioFile?: File | null,
+  options?: { clearExistingAudioFile?: boolean }
 ): FormData => {
   const formData = new FormData();
   
@@ -149,7 +178,7 @@ export const generateFormData = (
   if (lesson.language) formData.append('language', lesson.language);
   if (lesson.level) formData.append('level', lesson.level);
   (lesson.tags || []).forEach(tag => formData.append('tags', tag));
-  if (lesson.videoUrl) formData.append('videoUrl', lesson.videoUrl);
+  formData.append('videoUrl', (lesson.videoUrl || '').trim());
   formData.append('isVideoLesson', String(Boolean(lesson.isVideoLesson)));
   formData.append('notForBlog', String(Boolean(lesson.notForBlog)));
   if (lesson.lessonType) formData.append('lessonType', lesson.lessonType);
@@ -166,6 +195,8 @@ export const generateFormData = (
   }
   if (audioFile) {
     formData.append('audioFile', audioFile);
+  } else if (options?.clearExistingAudioFile) {
+    formData.append('audioFile', '');
   }
 
   return formData;

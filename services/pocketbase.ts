@@ -2,6 +2,7 @@ import PocketBase from 'pocketbase';
 import { LessonRecord, ParsedLesson, LessonContent } from '../types';
 import { compileLessonHtml } from '../utils/htmlCompiler';
 import { normalizeContent } from '../utils/contentFormat';
+import { getYouTubeId } from '../utils/youtube';
 import { config } from '../config';
 
 // Initialize PocketBase
@@ -116,10 +117,17 @@ const parseLessonContent = (content: string | LessonContent): LessonContent | st
   return normalizeContent(content);
 };
 
-const getYouTubeId = (url: string) => {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url?.match(regExp);
-  return (match && match[2].length === 11) ? match[2] : null;
+const getCustomAudioUrl = (customConfig: any): string | undefined => {
+  let parsed = customConfig;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return undefined;
+    }
+  }
+  const url = parsed?.audioUrl;
+  return typeof url === 'string' && url.trim() ? url.trim() : undefined;
 };
 
 export const fetchLessons = async (language: string, level: string) => {
@@ -188,7 +196,7 @@ export const fetchLessonById = async (id: string): Promise<ParsedLesson> => {
       ...record,
       content,
       imageUrl: record.image ? getFileUrl(record, record.image) : undefined,
-      audioFileUrl: record.audioFile ? getFileUrl(record, record.audioFile) : undefined
+      audioFileUrl: getCustomAudioUrl(record.customConfig) || (record.audioFile ? getFileUrl(record, record.audioFile) : undefined)
     };
   } catch (error) {
     console.error(`Error fetching lesson ${id}:`, error);
@@ -310,7 +318,7 @@ export const fetchPaginatedLessons = async (
 // Helper to compile HTML for a saved record
 const compileHtmlForRecord = async (record: any): Promise<string> => {
   const imageUrl = record.image ? getFileUrl(record, record.image) : undefined;
-  const audioFileUrl = record.audioFile ? getFileUrl(record, record.audioFile) : undefined;
+  const audioFileUrl = getCustomAudioUrl(record.customConfig) || (record.audioFile ? getFileUrl(record, record.audioFile) : undefined);
 
   const parseJSON = (val: any) => {
     if (typeof val === 'string') {

@@ -6,12 +6,14 @@ interface TTSStudioModalProps {
     isOpen: boolean;
     onClose: () => void;
     onAudioGenerated?: (r2Url: string | null, localUrl: string) => void;
+    onAttachAudioUrl?: (url: string) => void;
 }
 
 export const TTSStudioModal: React.FC<TTSStudioModalProps> = ({
     isOpen,
     onClose,
     onAudioGenerated,
+    onAttachAudioUrl,
 }) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
@@ -119,6 +121,7 @@ export const TTSStudioModal: React.FC<TTSStudioModalProps> = ({
                         isModal
                         onBack={() => dialogRef.current?.close()}
                         onAudioGenerated={onAudioGenerated}
+                        onAttachAudioUrl={onAttachAudioUrl}
                     />
                 )}
             </div>

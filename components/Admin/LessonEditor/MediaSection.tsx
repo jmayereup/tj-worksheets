@@ -1,11 +1,12 @@
 import React from 'react';
-import { Video, ImageIcon, Music, ClipboardPaste, Info, EyeOff, Send } from 'lucide-react';
+import { Video, ImageIcon, Music, ClipboardPaste, Info, EyeOff, Send, Link, X, Mic } from 'lucide-react';
 import { Button } from '../../UI/Button';
 import { MediaState } from '../../../types/lessonEditor';
 import { getDefaultLessonPlaceholder } from '../../../utils/lessonPlaceholders';
 
 interface MediaSectionProps {
   videoUrl: string;
+  audioUrl: string;
   teacherCode: string;
   startCode?: string;
   passThreshold?: string;
@@ -19,7 +20,9 @@ interface MediaSectionProps {
   existingImageUrl?: string;
   existingAudioFile?: string;
   existingAudioFileUrl?: string;
+  removeExistingAudio?: boolean;
   onVideoUrlChange: (url: string) => void;
+  onAudioUrlChange: (url: string) => void;
   onTeacherCodeChange: (code: string) => void;
   onStartCodeChange?: (code: string) => void;
   onPassThresholdChange?: (threshold: string) => void;
@@ -31,10 +34,13 @@ interface MediaSectionProps {
   onAudioFileChange: (file: File | null) => void;
   onPasteImageFromClipboard: () => void;
   onRemoveNewAudio: () => void;
+  onRemoveExistingAudio?: () => void;
+  onOpenTTSStudio?: () => void;
 }
 
 export const MediaSection: React.FC<MediaSectionProps> = ({
   videoUrl,
+  audioUrl,
   teacherCode,
   startCode = '',
   passThreshold = '75%',
@@ -48,7 +54,9 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
   existingImageUrl,
   existingAudioFile,
   existingAudioFileUrl,
+  removeExistingAudio = false,
   onVideoUrlChange,
+  onAudioUrlChange,
   onTeacherCodeChange,
   onStartCodeChange,
   onPassThresholdChange,
@@ -59,7 +67,9 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
   onImageFileChange,
   onAudioFileChange,
   onPasteImageFromClipboard,
-  onRemoveNewAudio
+  onRemoveNewAudio,
+  onRemoveExistingAudio,
+  onOpenTTSStudio
 }) => {
   const isTest = ['quiz-element', 'tj-test', 'test'].includes(lessonType);
   const isCustomHtml = lessonType === 'custom-html';
@@ -287,8 +297,44 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
 
           {!isCustomHtml && (
             <div>
-              <label className="block text-sm font-black text-gray-700 mb-2 ml-1 uppercase tracking-wider">Audio File (MP3)</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-black text-gray-700 ml-1 uppercase tracking-wider">
+                  Audio (MP3 File or URL)
+                </label>
+                {onOpenTTSStudio && (
+                  <button
+                    type="button"
+                    onClick={onOpenTTSStudio}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors cursor-pointer"
+                  >
+                    <Mic className="w-3.5 h-3.5" /> TTS Studio
+                  </button>
+                )}
+              </div>
               <div className="flex flex-col gap-3">
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Link className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <input
+                    type="url"
+                    value={audioUrl}
+                    onChange={(e) => onAudioUrlChange(e.target.value)}
+                    className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+                    placeholder="https://files.teacherjake.com/.../audio.mp3"
+                  />
+                  {audioUrl && (
+                    <button
+                      type="button"
+                      onClick={() => onAudioUrlChange('')}
+                      aria-label="Clear audio URL"
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
                 {media.audioFile && (
                   <div className="flex flex-col gap-2 p-3 bg-blue-50/50 rounded-xl border border-blue-200">
                     <div className="flex items-center gap-2 text-sm text-blue-700 font-medium">
@@ -313,12 +359,44 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
                   </div>
                 )}
 
-                {!media.audioFile && existingAudioFile && (
+                {!media.audioFile && audioUrl.trim() && (
+                  <div className="flex flex-col gap-2 p-3 bg-purple-50/50 rounded-xl border border-purple-200">
+                    <div className="flex items-center gap-2 text-sm text-purple-700 font-medium">
+                      <Link className="w-4 h-4 text-purple-500 shrink-0" />
+                      <span className="font-bold text-purple-800 shrink-0">Audio URL:</span>
+                      <span className="truncate font-mono text-xs" title={audioUrl.trim()}>{audioUrl.trim()}</span>
+                      <button
+                        type="button"
+                        onClick={() => onAudioUrlChange('')}
+                        className="ml-auto text-xs text-red-500 hover:text-red-700 font-bold shrink-0"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <audio
+                      key={audioUrl.trim()}
+                      src={audioUrl.trim()}
+                      controls
+                      className="w-full h-8 text-xs"
+                    />
+                  </div>
+                )}
+
+                {!media.audioFile && !audioUrl.trim() && existingAudioFile && !removeExistingAudio && (
                   <div className="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
                     <div className="flex items-center gap-2 text-sm text-gray-600 font-medium">
                       <Music className="w-4 h-4 text-blue-500 shrink-0" />
                       <span className="font-bold text-gray-800 shrink-0">Current:</span>
                       <span className="truncate" title={existingAudioFile}>{existingAudioFile}</span>
+                      {onRemoveExistingAudio && (
+                        <button
+                          type="button"
+                          onClick={onRemoveExistingAudio}
+                          className="ml-auto text-xs text-red-500 hover:text-red-700 font-bold shrink-0"
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
                     {existingAudioFileUrl && (
                       <audio 
@@ -340,10 +418,10 @@ export const MediaSection: React.FC<MediaSectionProps> = ({
                   />
                   <label
                     htmlFor="audio-upload"
-                    className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-white border-2 border-dashed border-gray-300 rounded-xl hover:border-blue-500 hover:bg-blue-50 cursor-pointer transition-all text-gray-600600 font-bold text-sm"
+                    className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-white border-2 border-dashed border-gray-300 rounded-xl hover:border-blue-500 hover:bg-blue-50 cursor-pointer transition-all text-gray-600 font-bold text-sm"
                   >
                     <Music className="w-4 h-4" />
-                    {media.audioFile ? 'Change New Audio' : (existingAudioFile ? 'Replace Audio (MP3)' : 'Upload Audio (MP3)')}
+                    {media.audioFile ? 'Change New Audio' : ((existingAudioFile && !removeExistingAudio) || audioUrl.trim() ? 'Replace Audio (MP3)' : 'Upload Audio (MP3)')}
                   </label>
                 </div>
               </div>

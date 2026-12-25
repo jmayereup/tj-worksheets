@@ -1,5 +1,6 @@
 import { getComponentConfig } from './componentMapper';
 import { parseContent, CustomElementAttribute } from './contentFormat';
+import { getYouTubeEmbedUrl } from './youtube';
 
 const isValidSubmissionUrl = (url: unknown): url is string => {
   if (typeof url !== 'string') return false;
@@ -289,6 +290,25 @@ ${JSON.stringify(finalJsonContent, null, 2)}
 </${componentConfig.tag}>
 
 <script src="${componentConfig.script}" type="module" defer></script>`;
+    }
+
+    const videoUrl = typeof lesson.videoUrl === 'string' ? lesson.videoUrl.trim() : '';
+    if (lesson.isVideoLesson && videoUrl) {
+      const videoEmbedHtml = `<div class="tj-lesson-video" style="position: relative; width: 100%; padding-top: 56.25%; border-radius: 1rem; overflow: hidden; background: #000; margin-bottom: 1.5rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
+  <iframe src="${escapeAttr(getYouTubeEmbedUrl(videoUrl))}" title="${escapeAttr(title)} video" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+</div>`;
+      elementHtml = `${videoEmbedHtml}\n${elementHtml}`;
+    } else if (!lesson.isVideoLesson && videoUrl) {
+      const videoLinkHtml = `<section class="tj-video-exploration" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; margin-top: 1.5rem; background: #ffffff; border: 1px solid #dcfce7; border-radius: 0.75rem;">
+  <p style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #14532d;">This lesson was based on a video.</p>
+  <a href="${escapeAttr(videoUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #166534; color: #ffffff; padding: 0.625rem 1.5rem; border-radius: 9999px; font-weight: 700; text-decoration: none;">Watch it on YouTube</a>
+</section>`;
+      const scriptIdx = elementHtml.lastIndexOf('<script src=');
+      if (scriptIdx !== -1) {
+        elementHtml = `${elementHtml.slice(0, scriptIdx)}${videoLinkHtml}\n\n${elementHtml.slice(scriptIdx)}`;
+      } else {
+        elementHtml = `${elementHtml}\n${videoLinkHtml}`;
+      }
     }
   } else {
     // Fallback standard worksheet

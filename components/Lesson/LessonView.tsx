@@ -9,6 +9,7 @@ import { useTTS } from '../../hooks/useTTS';
 import { useLessonProgress } from '../../hooks/useLessonProgress';
 import { ReportCard } from '../UI/ReportCard';
 import { LessonMedia } from '../UI/LessonMedia';
+import { VideoExploration } from '../UI/VideoExploration';
 
 
 import { fetchTeacherSubmissionUrl, getCachedSubmissionUrl, isValidSubmissionUrl } from '../../services/pocketbase';
@@ -413,6 +414,7 @@ const LessonViewContent: React.FC<Props> = ({ lesson, teacherCode, submissionUrl
             title={displayTitle}
           />
           {previewElementHtml && <div dangerouslySetInnerHTML={{ __html: previewElementHtml }} />}
+          <VideoExploration videoUrl={lesson.videoUrl} isVideoLesson={lesson.isVideoLesson} />
         </div>
       ) : effectiveLessonType === 'information-gap' ? (
         <InformationGapView 

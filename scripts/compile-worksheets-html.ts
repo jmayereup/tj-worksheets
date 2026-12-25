@@ -34,7 +34,6 @@ const getFileUrl = (record: any, filename: string) => {
 
 const compileHtmlForRecord = (record: any, defaultSubmissionUrl?: string): string => {
   const imageUrl = record.image ? getFileUrl(record, record.image) : undefined;
-  const audioFileUrl = record.audioFile ? getFileUrl(record, record.audioFile) : undefined;
   
   const parseJSON = (val: any) => {
     if (typeof val === 'string') {
@@ -48,6 +47,10 @@ const compileHtmlForRecord = (record: any, defaultSubmissionUrl?: string): strin
   };
 
   const parsedConfig = parseJSON(record.customConfig);
+  const customAudioUrl = typeof parsedConfig?.audioUrl === 'string' && parsedConfig.audioUrl.trim()
+    ? parsedConfig.audioUrl.trim()
+    : undefined;
+  const audioFileUrl = customAudioUrl || (record.audioFile ? getFileUrl(record, record.audioFile) : undefined);
   const effectiveSubmissionUrl = record.submissionUrl || parsedConfig?.submissionUrl || defaultSubmissionUrl || '';
 
   const lessonForCompile = {

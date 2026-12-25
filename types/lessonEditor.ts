@@ -36,6 +36,7 @@ export interface LessonFormState {
   level: string;
   selectedTags: string[];
   videoUrl: string;
+  audioUrl: string;
   isVideoLesson: boolean;
   notForBlog: boolean;
   lessonType: string;
@@ -50,6 +51,7 @@ export interface LessonFormActions {
   setLevel: (level: string) => void;
   setSelectedTags: (tags: string[]) => void;
   setVideoUrl: (url: string) => void;
+  setAudioUrl: (url: string) => void;
   setIsVideoLesson: (isVideo: boolean) => void;
   setNotForBlog: (notForBlog: boolean) => void;
   setLessonType: (type: string) => void;
@@ -85,6 +87,7 @@ export interface LessonObjectData {
   customConfig: Record<string, any>;
   content: any;
   imageUrl?: string;
+  audioUrl?: string;
   audioFileUrl?: string;
   created?: string;
   updated?: string;

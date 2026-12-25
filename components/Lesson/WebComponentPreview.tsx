@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, Check, Eye, Code, Globe, FileCode } from 'lucide-react';
 import { Button } from '../UI/Button';
+import { LessonMedia } from '../UI/LessonMedia';
+import { VideoExploration } from '../UI/VideoExploration';
 import { ParsedLesson } from '../../types';
 import { getComponentConfig } from '../../utils/componentMapper';
 import { compileLessonHtml, buildPreviewElementHtml } from '../../utils/htmlCompiler';
@@ -148,7 +150,9 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
         title="Compiled HTML Preview"
         srcDoc={srcDoc}
         className="w-full min-h-[550px] border border-gray-150 rounded-2xl bg-gray-50 shadow-inner"
-        sandbox="allow-scripts allow-same-origin"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allowFullScreen
       />
     );
   };
@@ -194,7 +198,14 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
       return (
         <div className="p-4 sm:p-6">
           {beforeHtml && <div className="tj-html-content prose max-w-none mb-6" dangerouslySetInnerHTML={{ __html: beforeHtml }} />}
+          <LessonMedia
+            videoUrl={lesson.videoUrl}
+            imageUrl={lesson.imageUrl}
+            isVideoLesson={lesson.isVideoLesson}
+            title={lesson.title}
+          />
           <div dangerouslySetInnerHTML={{ __html: elementHtml }} />
+          <VideoExploration videoUrl={lesson.videoUrl} isVideoLesson={lesson.isVideoLesson} />
           {afterHtml && <div className="tj-html-content prose max-w-none mt-6" dangerouslySetInnerHTML={{ __html: afterHtml }} />}
         </div>
       );
@@ -202,7 +213,14 @@ export const WebComponentPreview: React.FC<WebComponentPreviewProps> = ({ lesson
       return (
         <div className="p-4 sm:p-6">
           {htmlContent && <div className="tj-html-content prose max-w-none mb-6" dangerouslySetInnerHTML={{ __html: htmlContent }} />}
+          <LessonMedia
+            videoUrl={lesson.videoUrl}
+            imageUrl={lesson.imageUrl}
+            isVideoLesson={lesson.isVideoLesson}
+            title={lesson.title}
+          />
           <div dangerouslySetInnerHTML={{ __html: elementHtml }} />
+          <VideoExploration videoUrl={lesson.videoUrl} isVideoLesson={lesson.isVideoLesson} />
         </div>
       );
     }

@@ -17,6 +17,7 @@ interface UseLessonActionsProps {
   lessonId: string | null;
   isPublicCreator: boolean;
   submissionUrlTouched?: boolean;
+  removeExistingAudio?: boolean;
   formState: any;
   jsonContent: string;
   media: MediaState;
@@ -26,10 +27,25 @@ interface UseLessonActionsProps {
   onError: (error: string) => void;
 }
 
+const validateAudioUrl = (url: string): string | null => {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return 'Audio URL must start with http:// or https://';
+  }
+  try {
+    new URL(trimmed);
+    return null;
+  } catch {
+    return 'Please enter a valid audio URL.';
+  }
+};
+
 export const useLessonActions = ({
   lessonId,
   isPublicCreator,
   submissionUrlTouched = false,
+  removeExistingAudio = false,
   formState,
   jsonContent,
   media,
@@ -51,18 +67,32 @@ export const useLessonActions = ({
         return;
       }
 
+      if (!media.audioFile) {
+        const audioUrlError = validateAudioUrl(formState.audioUrl || '');
+        if (audioUrlError) {
+          onError(audioUrlError);
+          return;
+        }
+      }
+
       const lessonForPreview = buildLessonObject(
         formState,
         parsedResult.parsedContent,
         `preview-${lessonId || 'new'}-${Date.now()}`,
-        existingData
+        existingData,
+        {
+          imagePreview: media.imagePreview,
+          audioFile: media.audioFile,
+          audioPreviewUrl: media.audioPreviewUrl,
+          removeExistingAudio
+        }
       );
       
       onPreview(lessonForPreview);
     } catch (e: any) {
       onError(e.message || VALIDATION_MESSAGES.CANNOT_PREVIEW_INVALID);
     }
-  }, [jsonContent, formState, lessonId, existingData, onPreview, onError]);
+  }, [jsonContent, formState, lessonId, existingData, media, removeExistingAudio, onPreview, onError]);
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +107,14 @@ export const useLessonActions = ({
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.INVALID_CONTENT_FORMAT);
         return;
+      }
+
+      if (!media.audioFile) {
+        const audioUrlError = validateAudioUrl(formState.audioUrl || '');
+        if (audioUrlError) {
+          onError(audioUrlError);
+          return;
+        }
       }
 
       let effectiveFormState = formState;
@@ -95,7 +133,12 @@ export const useLessonActions = ({
         effectiveFormState,
         parsedResult.parsedContent,
         undefined,
-        existingData
+        existingData,
+        {
+          imagePreview: media.imagePreview,
+          audioFile: media.audioFile,
+          removeExistingAudio
+        }
       );
 
       const htmlCompiled = formState.lessonType === 'custom-html'
@@ -106,11 +149,19 @@ export const useLessonActions = ({
         return;
       }
 
+      const clearExistingAudioFile = Boolean(
+        lessonId &&
+        existingData?.audioFile &&
+        !media.audioFile &&
+        (removeExistingAudio || Boolean((formState.audioUrl || '').trim()))
+      );
+
       const formData = generateFormData(
         lessonForCompile,
         htmlCompiled,
         media.imageFile,
-        media.audioFile
+        media.audioFile,
+        { clearExistingAudioFile }
       );
 
       const savedRecord = lessonId
@@ -124,6 +175,7 @@ export const useLessonActions = ({
   }, [
     isPublicCreator,
     submissionUrlTouched,
+    removeExistingAudio,
     formState,
     jsonContent,
     media,
@@ -170,6 +222,14 @@ export const useLessonActions = ({
         return;
       }
 
+      if (!media.audioFile) {
+        const audioUrlError = validateAudioUrl(formState.audioUrl || '');
+        if (audioUrlError) {
+          onError(audioUrlError);
+          return;
+        }
+      }
+
       let effectiveFormState = formState;
       if (!isPublicCreator && !submissionUrlTouched && !isValidSubmissionUrl(formState.submissionUrl)) {
         const fallbackUrl = getCachedSubmissionUrl();
@@ -186,7 +246,12 @@ export const useLessonActions = ({
         effectiveFormState,
         parsedResult.parsedContent,
         lessonId || undefined,
-        existingData
+        existingData,
+        {
+          imagePreview: media.imagePreview,
+          audioFile: media.audioFile,
+          removeExistingAudio
+        }
       );
 
       const embedCode = generateEmbedCode(lessonForEmbed, lessonForEmbed.html);
@@ -199,7 +264,7 @@ export const useLessonActions = ({
     } catch (e: any) {
       onError(VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
     }
-  }, [jsonContent, formState, isPublicCreator, submissionUrlTouched, lessonId, existingData, onError]);
+  }, [jsonContent, formState, isPublicCreator, submissionUrlTouched, removeExistingAudio, media, lessonId, existingData, onError]);
 
   const handleDownloadHTML = useCallback(() => {
     try {
@@ -207,6 +272,14 @@ export const useLessonActions = ({
       if (!parsedResult.isValid) {
         onError(parsedResult.error || VALIDATION_MESSAGES.FAILED_TO_GENERATE_EMBED);
         return;
+      }
+
+      if (!media.audioFile) {
+        const audioUrlError = validateAudioUrl(formState.audioUrl || '');
+        if (audioUrlError) {
+          onError(audioUrlError);
+          return;
+        }
       }
 
       let effectiveFormState = formState;
@@ -225,7 +298,12 @@ export const useLessonActions = ({
         effectiveFormState,
         parsedResult.parsedContent,
         lessonId || undefined,
-        existingData
+        existingData,
+        {
+          imagePreview: media.imagePreview,
+          audioFile: media.audioFile,
+          removeExistingAudio
+        }
       );
 
       if (formState.lessonType === 'custom-html') {

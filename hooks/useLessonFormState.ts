@@ -39,6 +39,7 @@ export const useLessonFormState = (
   const [level, setLevel] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState('');
+  const [audioUrl, setAudioUrl] = useState('');
   const [isVideoLesson, setIsVideoLesson] = useState(false);
   const [notForBlog, setNotForBlog] = useState(false);
   const [lessonType, setLessonTypeState] = useState('');
@@ -103,6 +104,7 @@ export const useLessonFormState = (
       setLevel(lesson.level);
       setSelectedTags(lesson.tags || []);
       setVideoUrl(lesson.videoUrl || '');
+      setAudioUrl(typeof lesson.customConfig?.audioUrl === 'string' ? lesson.customConfig.audioUrl : '');
       setIsVideoLesson(lesson.isVideoLesson || false);
       setNotForBlog(lesson.notForBlog || false);
       setLessonTypeState(type);
@@ -157,6 +159,7 @@ export const useLessonFormState = (
           
           setSelectedTags([]);
           setVideoUrl('');
+          setAudioUrl(typeof initialData.customConfig?.audioUrl === 'string' ? initialData.customConfig.audioUrl : '');
           setIsVideoLesson(false);
           setMedia(initialMediaState);
         } catch (e) {
@@ -170,6 +173,7 @@ export const useLessonFormState = (
         setLevel('');
         setSelectedTags([]);
         setVideoUrl('');
+        setAudioUrl('');
         setIsVideoLesson(false);
         setNotForBlog(false);
         setMetadataState({
@@ -208,6 +212,7 @@ export const useLessonFormState = (
     setLevel('');
     setSelectedTags([]);
     setVideoUrl('');
+    setAudioUrl('');
     setIsVideoLesson(false);
     setNotForBlog(false);
     setLessonTypeState('');
@@ -225,6 +230,7 @@ export const useLessonFormState = (
     level,
     selectedTags,
     videoUrl,
+    audioUrl,
     isVideoLesson,
     notForBlog,
     lessonType,
@@ -239,6 +245,7 @@ export const useLessonFormState = (
     setLevel,
     setSelectedTags,
     setVideoUrl,
+    setAudioUrl,
     setIsVideoLesson,
     setNotForBlog,
     setLessonType,
