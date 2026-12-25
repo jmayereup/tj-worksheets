@@ -402,21 +402,21 @@ export const createLesson = async (data: any) => {
       record = await pb.collection('worksheets').create(payload);
     }
   } catch (err: any) {
-    const detail = err?.response?.data || err?.data;
-    const fieldErrors = detail?.data;
+    const detail = err?.response || err?.data;
+    const fieldErrors = detail?.data && typeof detail.data === 'object' && Object.keys(detail.data).length > 0 ? detail.data : null;
     let fieldErrorsMsg = '';
-    if (fieldErrors && typeof fieldErrors === 'object') {
+    if (fieldErrors) {
       fieldErrorsMsg = Object.entries(fieldErrors)
         .map(([k, v]: [string, any]) => `${k}: ${v?.message || JSON.stringify(v)}`)
         .join(', ');
     }
     const baseMsg = detail?.message || err?.message || 'Failed to create worksheet.';
     const fullMsg = fieldErrorsMsg ? `${baseMsg} (${fieldErrorsMsg})` : baseMsg;
-    console.error('createLesson failed: status=' + err?.status + ' message=' + fullMsg + ' fieldErrors=' + JSON.stringify(fieldErrors || null));
+    console.error('createLesson failed: status=' + err?.status + ' message=' + fullMsg + ' fieldErrors=' + JSON.stringify(fieldErrors));
     const e: any = new Error(fullMsg);
     e.status = err?.status;
     e.code = 'CREATE_FAILED';
-    e.fieldErrors = detail?.data || null;
+    e.fieldErrors = fieldErrors;
     e.original = err;
     throw e;
   }
@@ -448,13 +448,21 @@ export const updateLesson = async (id: string, data: any) => {
       throw e;
     }
     // Surface the actual server validation message so we can see which field failed.
-    const detail = err?.response?.data || err?.data;
-    const msg = err?.message || 'Failed to update worksheet.';
-    console.error('updateLesson failed: status=' + err?.status + ' message=' + (detail?.message || msg) + ' fieldErrors=' + JSON.stringify(detail?.data || null));
-    const e: any = new Error(detail?.message || msg);
+    const detail = err?.response || err?.data;
+    const fieldErrors = detail?.data && typeof detail.data === 'object' && Object.keys(detail.data).length > 0 ? detail.data : null;
+    let fieldErrorsMsg = '';
+    if (fieldErrors) {
+      fieldErrorsMsg = Object.entries(fieldErrors)
+        .map(([k, v]: [string, any]) => `${k}: ${v?.message || JSON.stringify(v)}`)
+        .join(', ');
+    }
+    const baseMsg = detail?.message || err?.message || 'Failed to update worksheet.';
+    const fullMsg = fieldErrorsMsg ? `${baseMsg} (${fieldErrorsMsg})` : baseMsg;
+    console.error('updateLesson failed: status=' + err?.status + ' message=' + fullMsg + ' fieldErrors=' + JSON.stringify(fieldErrors));
+    const e: any = new Error(fullMsg);
     e.status = err?.status;
     e.code = 'UPDATE_FAILED';
-    e.fieldErrors = detail?.data || null;
+    e.fieldErrors = fieldErrors;
     e.original = err;
     throw e;
   }

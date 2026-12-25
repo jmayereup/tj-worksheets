@@ -135,7 +135,6 @@ export const useLessonActions = ({
         undefined,
         existingData,
         {
-          imagePreview: media.imagePreview,
           audioFile: media.audioFile,
           removeExistingAudio
         }
@@ -155,13 +154,18 @@ export const useLessonActions = ({
         !media.audioFile &&
         (removeExistingAudio || Boolean((formState.audioUrl || '').trim()))
       );
+      const clearExistingVideoUrl = Boolean(
+        lessonId &&
+        existingData?.videoUrl &&
+        !(lessonForCompile.videoUrl || '').trim()
+      );
 
       const formData = generateFormData(
         lessonForCompile,
         htmlCompiled,
         media.imageFile,
         media.audioFile,
-        { clearExistingAudioFile }
+        { clearExistingAudioFile, clearExistingVideoUrl }
       );
 
       const savedRecord = lessonId
@@ -248,7 +252,6 @@ export const useLessonActions = ({
         lessonId || undefined,
         existingData,
         {
-          imagePreview: media.imagePreview,
           audioFile: media.audioFile,
           removeExistingAudio
         }
@@ -300,7 +303,6 @@ export const useLessonActions = ({
         lessonId || undefined,
         existingData,
         {
-          imagePreview: media.imagePreview,
           audioFile: media.audioFile,
           removeExistingAudio
         }

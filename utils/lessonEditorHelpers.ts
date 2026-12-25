@@ -139,6 +139,10 @@ export const buildLessonObject = (
     resolvedAudioFileUrl = undefined;
   }
 
+  const fallbackImageUrl = formState.imagePreview && !String(formState.imagePreview).startsWith('data:')
+    ? formState.imagePreview
+    : existingData?.imageUrl;
+
   return {
     id: idOverride || undefined,
     title: formState.title || '',
@@ -158,7 +162,7 @@ export const buildLessonObject = (
     submissionUrl: effectiveSubmissionUrl,
     customConfig,
     content: updatedContent,
-    imageUrl: mediaOverrides?.imagePreview || formState.imagePreview || existingData?.imageUrl,
+    imageUrl: mediaOverrides?.imagePreview || fallbackImageUrl,
     audioFileUrl: resolvedAudioFileUrl,
     created: existingData?.created || new Date().toISOString(),
     updated: new Date().toISOString()
@@ -170,7 +174,7 @@ export const generateFormData = (
   htmlCompiled: string,
   imageFile?: File | null,
   audioFile?: File | null,
-  options?: { clearExistingAudioFile?: boolean }
+  options?: { clearExistingAudioFile?: boolean; clearExistingVideoUrl?: boolean }
 ): FormData => {
   const formData = new FormData();
   
@@ -178,7 +182,12 @@ export const generateFormData = (
   if (lesson.language) formData.append('language', lesson.language);
   if (lesson.level) formData.append('level', lesson.level);
   (lesson.tags || []).forEach(tag => formData.append('tags', tag));
-  formData.append('videoUrl', (lesson.videoUrl || '').trim());
+  const trimmedVideoUrl = (lesson.videoUrl || '').trim();
+  if (trimmedVideoUrl) {
+    formData.append('videoUrl', trimmedVideoUrl);
+  } else if (options?.clearExistingVideoUrl) {
+    formData.append('videoUrl', '');
+  }
   formData.append('isVideoLesson', String(Boolean(lesson.isVideoLesson)));
   formData.append('notForBlog', String(Boolean(lesson.notForBlog)));
   if (lesson.lessonType) formData.append('lessonType', lesson.lessonType);
